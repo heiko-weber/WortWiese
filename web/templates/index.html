@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WortWiese – Wortsuchblatt</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="WortWiese Startseite"><span class="brand-icon" aria-hidden="true">✿</span> WortWiese</a>
+      <span class="topbar-label">WORTSUCHBLATT</span>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <p class="eyebrow">KLEINE WÖRTER, GROSSE ENTDECKUNGEN</p>
+        <h1>Auf die Wörter, fertig, los!</h1>
+        <p>Wähle Wörter aus und erstelle ein Wortsuchblatt für deine Klasse.</p>
+      </div>
+      <div class="intro-decoration" aria-hidden="true">a<span>b</span>c<span>✦</span></div>
+    </div>
+    <div class="workspace">
+      <section class="panel selection-panel" aria-labelledby="selection-title">
+        <div class="panel-heading">
+          <div><p class="step">SCHRITT 01</p><h2 id="selection-title">Wörter auswählen</h2></div>
+          <span class="count" id="selection-count" aria-live="polite">0 ausgewählt</span>
+        </div>
+        <p class="description">Welche Wörter sollen versteckt werden?</p>
+        <div id="source-picker" class="source-picker" hidden>
+          <label for="source-select">Wortliste auswählen</label>
+          <div class="source-picker-actions">
+            <select id="source-select"></select>
+            <button type="button" class="text-button" id="source-refresh">Listen aktualisieren</button>
+            <button type="button" class="text-button" id="source-open">Datei öffnen …</button>
+          </div>
+          <p id="source-message" role="status" aria-live="polite"></p>
+        </div>
+        <label class="search-label" for="search">Wortliste durchsuchen</label>
+        <input id="search" type="search" placeholder="Wort suchen …" autocomplete="off">
+        <div class="selection-actions">
+          <button type="button" class="text-button" id="select-all" disabled>Alle auswählen</button>
+          <button type="button" class="text-button" id="clear" disabled>Auswahl aufheben</button>
+          <button type="button" class="text-button" id="edit-vocabulary" disabled>Wortliste bearbeiten</button>
+        </div>
+        <div class="length-selection" role="group" aria-labelledby="length-selection-title">
+          <span id="length-selection-title">Wörter nach Länge auswählen:</span>
+          <div class="length-buttons">
+            <button type="button" data-word-length="2" aria-pressed="false" disabled>2 Buchstaben</button>
+            <button type="button" data-word-length="3" aria-pressed="false" disabled>3 Buchstaben</button>
+            <button type="button" data-word-length="4" aria-pressed="false" disabled>4 Buchstaben</button>
+            <button type="button" data-word-length="5" aria-pressed="false" disabled>5 Buchstaben</button>
+          </div>
+          <p id="length-message" role="status" aria-live="polite"></p>
+        </div>
+        <p class="filter-note">Die Wörter sind nach Buchstabenanzahl und alphabetisch sortiert. Erneut klicken, um eine vollständig ausgewählte Wortlänge abzuwählen. Die Sammelaktionen gelten für die gesamte Wortliste.</p>
+        <div id="word-list" class="word-list" aria-label="Wortliste"></div>
+        <p id="list-message" class="list-message" role="status">Wortliste wird geladen …</p>
+      </section>
+      <section class="panel preview-panel" aria-labelledby="preview-title">
+        <div class="panel-heading">
+          <div><p class="step">SCHRITT 02</p><h2 id="preview-title">Wortsuchblatt erstellen</h2></div>
+          <span class="page-badge">1 SEITE · A4</span>
+        </div>
+        <p class="description">Die ausgewählten Wörter werden zufällig angeordnet und zwischen Buchstaben versteckt.</p>
+        <fieldset class="letter-case">
+          <legend>Schreibweise der Suchwörter</legend>
+          <label><input type="radio" name="word-case" value="original" checked> Wie in der Wortliste</label>
+          <label><input type="radio" name="word-case" value="upper"> GROSS</label>
+          <label><input type="radio" name="word-case" value="lower"> klein</label>
+        </fieldset>
+        <p class="case-hint">Die Wortliste wird nicht auf Rechtschreibung geprüft.</p>
+        <fieldset class="letter-case">
+          <legend>Füllbuchstaben</legend>
+          <label><input type="radio" name="letter-case" value="both"> zufällig</label>
+          <label><input type="radio" name="letter-case" value="upper"> GROSS</label>
+          <label><input type="radio" name="letter-case" value="lower" checked> klein</label>
+        </fieldset>
+        <fieldset class="letter-case">
+          <legend>Buchstabenabstand</legend>
+          <label><input type="radio" name="letter-spacing" value="normal" checked> normal</label>
+          <label><input type="radio" name="letter-spacing" value="wide"> weit</label>
+          <label><input type="radio" name="letter-spacing" value="extra_wide"> extra weit</label>
+        </fieldset>
+        <div class="actions">
+          <button type="button" class="primary-button" id="generate" disabled>Vorschau erstellen</button>
+          <button type="button" class="download-button" id="download" hidden>PDF speichern …</button>
+        </div>
+        <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+        <div id="preview-empty" class="preview-empty">
+          <div class="paper-icon" aria-hidden="true"><span>abc</span><span>wort</span><span>xyz</span></div>
+          <strong>Hier entsteht dein Arbeitsblatt</strong>
+          <p>Wähle links Wörter aus und erstelle deine Vorschau.</p>
+        </div>
+        <iframe id="preview" title="PDF-Vorschau des Wortsuchblatts" hidden></iframe>
+        <p class="preview-hint">Passt deine Auswahl nicht auf eine Seite? Wähle einfach weniger Wörter aus.</p>
+      </section>
+    </div>
+    <footer>Mit Freude lernen <span aria-hidden="true">✿</span> WortWiese</footer>
+  </main>
+  <dialog id="vocabulary-editor" aria-labelledby="editor-title">
+    <form id="editor-form">
+      <div class="editor-heading">
+        <div><p class="step">WORTLISTE</p><h2 id="editor-title">Wortliste bearbeiten</h2></div>
+        <button type="button" class="text-button" id="editor-close">Schließen</button>
+      </div>
+      <p class="editor-description">Beim Speichern kannst du eine CSV-Datei und den Speicherort auswählen.</p>
+      <fieldset id="editor-fields">
+        <div class="editor-columns" aria-hidden="true"><span>Wort oder Ausdruck</span><span>Art</span><span></span></div>
+        <div id="editor-entries" class="editor-entries"></div>
+        <button type="button" class="text-button editor-add" id="editor-add">+ Eintrag hinzufügen</button>
+      </fieldset>
+      <p id="editor-message" class="feedback" role="status" aria-live="polite"></p>
+      <div class="editor-actions">
+        <button type="button" class="download-button" id="editor-cancel">Abbrechen</button>
+        <button type="submit" class="primary-button" id="editor-save" disabled>Änderungen speichern</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

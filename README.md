@@ -1,1 +1,113 @@
 # WortWiese
+
+WortWiese ist eine lokale Go-Anwendung für druckfertige Grundschul-Übungsblätter.
+
+## Start
+
+```sh
+go run ./cmd/wortwiese -config configs/default.yaml
+```
+
+Die Anwendung bindet auf `127.0.0.1` und den in der Konfiguration angegebenen
+Port. Die beim Start ausgegebene Adresse im Browser öffnen.
+
+## Wortsuchblatt erstellen
+
+Wortlisten liegen lokal im Benutzerdatenordner unter `WortWiese/Wortlisten`
+(unter Linux normalerweise `~/.local/share/WortWiese/Wortlisten`). Weitere
+CSV- oder JSON-Dateien können dort abgelegt und über „Listen aktualisieren“
+in der Oberfläche ausgewählt werden. Über „Datei öffnen …“ lässt sich auch
+eine Wortliste an einem anderen Ort auswählen. Diese wird zur Verarbeitung
+temporär im Speicher gehalten und nach einem Serverneustart nicht automatisch
+wieder geöffnet. Die zuletzt gewählte Liste aus dem Wortlisten-Ordner bleibt
+hingegen nach einem Neustart aktiv. Beim Wechsel wird die aktuelle Wortauswahl zurückgesetzt.
+Beim ersten Start wird die bisherige Wortliste einschließlich der vorhandenen
+bearbeiteten Fassung dorthin kopiert; die ursprünglichen Dateien bleiben erhalten.
+Der Ordner lässt sich beim Start mit `-data-dir PFAD` überschreiben.
+
+Wörter einzeln, nach zwei bis fünf Buchstaben oder aus der gesamten Wortliste
+auswählen. Die Wortlängen-Buttons wählen alle passenden Wörter aus und entfernen
+sie bei erneutem Klick wieder. Sie gelten auch bei aktiver Suche für die gesamte
+Liste. Das Suchfeld filtert nur die Anzeige; die Auswahl bleibt erhalten.
+Die Wortauswahl ist nach Buchstabenanzahl und innerhalb gleicher Länge
+alphabetisch sortiert.
+„Vorschau erstellen“
+mischt die ausgewählten Wörter und erzeugt ein einseitiges PDF. „Neu mischen“
+erstellt eine neue Fassung. „PDF speichern …“ öffnet einen Dateidialog und
+speichert genau das angezeigte PDF.
+Wird die Auswahl geändert, muss die Vorschau neu erstellt werden. Passen die
+Wörter nicht auf eine Seite, weniger Wörter auswählen und erneut versuchen.
+Nach dem Namens- und Datumsfeld bleibt eine Zeile frei.
+Für die Füllbuchstaben lassen sich zufällig gemischte Groß- und Kleinbuchstaben,
+nur Großbuchstaben oder nur Kleinbuchstaben auswählen. Auch die letzte Zeile
+wird mit Buchstaben aufgefüllt.
+Die Suchwörter können wie in der Wortliste, komplett groß oder komplett klein
+geschrieben werden. Die Originalschreibweise wird nicht automatisch korrigiert.
+Der Buchstabenabstand lässt sich für Suchwörter und Füllbuchstaben auf normal,
+weit oder extra weit einstellen. Die Kopfzeile bleibt unverändert.
+
+Über „Wortliste bearbeiten“ können Einträge hinzugefügt, geändert oder entfernt
+werden. Beim Speichern öffnet sich ein Dateidialog für Speicherort und Namen
+einer CSV-Datei. Die ursprüngliche Datei wird nur überschrieben, wenn sie im
+Dialog als Ziel ausgewählt wird. Die gespeicherte Datei ist anschließend aktiv;
+ihre Einträge werden alphabetisch sortiert.
+um sie später wieder zu öffnen, „Datei öffnen …“ verwenden oder sie im
+Wortlisten-Ordner ablegen. Die Dialoge benötigen einen Browser mit File System
+Access API, etwa Chrome oder Edge, und die lokale Adresse `localhost` oder
+`127.0.0.1`. Die CSV enthält die Spalten `id`, `word` und `kind`; Metadaten der
+ursprünglichen Liste werden nicht übernommen. CSV-Listen mit weiteren Spalten
+können im Editor nicht gespeichert werden; die Quelldatei bleibt unangetastet.
+Ungespeicherte Änderungen gehen beim Schließen des Editors nach Bestätigung
+verloren. Ändert eine andere Anwendung die Liste zwischenzeitlich, muss der
+Editor erneut geöffnet werden. Nahezu gleichzeitige externe Schreibzugriffe
+lassen sich nicht vollständig erkennen; paralleles Bearbeiten vermeiden.
+
+Die Oberfläche arbeitet lokal ohne externe Dienste. Schriftdatei, Schriftgröße,
+Seitenformat, Ausrichtung, Rand und Zeilenabstand werden aus der Konfiguration
+verwendet. Weitere Einstellmöglichkeiten in der Oberfläche und Schreiblinien stehen
+noch aus. Für den Druck 100 % Skalierung verwenden.
+
+## Konfiguration
+
+Die Standardkonfiguration liegt in `configs/default.yaml`. Wortlisten werden über
+`vocabulary.file` und optional über `vocabulary.metadata_file` konfiguriert.
+Die konfigurierte Wortliste und optionale Metadaten dienen beim ersten Start
+zur Initialisierung des lokalen Wortlisten-Ordners. Die konfigurierten Pfade
+sind relativ zum aktuellen Arbeitsverzeichnis. Danach werden die Dateien im
+Wortlisten-Ordner verwendet. Ein Ladefehler verhindert den Serverstart.
+
+Die CSV benötigt die Spalten `id`, `word` und `kind`; `kind` ist `word` oder
+`phrase`. Das Auswahlmodell verwaltet gültige Wortlisten-IDs und unterstützt
+Einzel- und Sammelauswahl.
+
+Das Generierungsmodell mischt ausgewählte IDs mit Fisher-Yates und einem
+expliziten Seed. Für die normale Nutzung wird ein zufälliger Seed erzeugt.
+Auswahl, Seed und erzeugte Reihenfolge bleiben im Modell gespeichert; beim
+erneuten Mischen entsteht eine neue Fassung. Für die Wortsuchübung werden
+zufällige Füllbuchstaben in derselben Schrift verwendet. Die Zeilen werden bis
+auf den Platz, der für keinen weiteren passenden Buchstaben reicht, aufgefüllt.
+Zwischen Wörtern können mehr als neun Füllbuchstaben stehen. Bei einem
+Zeilenumbruch kann eine Füllgruppe am Zeilenanfang stehen; bei einer Zeile mit
+einem Wort wird am Ende aufgefüllt. Der Seed, die Auswahl, die Buchstabenart,
+die Schrift und die Layout-Einstellungen bestimmen das Ergebnis. Bei nur einem
+Wort bleibt die Reihenfolge unverändert. Eine Wortsuchübung umfasst genau eine
+Seite; passen die Wörter nicht darauf, muss die Auswahl verkleinert werden.
+Vorschau und Download verwenden dieselbe erzeugte PDF-Datei.
+
+Die Layout-Engine berechnet A4-Seiten in Millimetern anhand von TrueType- oder
+OpenType-Schriftmetriken, einschließlich Glyphenüberhängen. Sie übernimmt eine
+vorgegebene Wortreihenfolge und meldet Wörter, die nicht auf eine Seite passen.
+Der Kopfbereich wird auf jeder Seite reserviert; optionale Schreiblinien werden
+als Abstände zur Grundlinie berücksichtigt. Der PDF-Renderer verwendet dieselbe
+Schrift und dieselben Metriken; auf Kerning wird in beiden Schichten verzichtet.
+Als Grundschrift wird Playwrite Deutschland
+Grundschrift mitgeliefert; Einzelheiten stehen in `assets/fonts/README.md`.
+Ein realer Testdruck steht noch aus.
+Für die PDF-Erzeugung wird `github.com/signintech/gopdf` (MIT) verwendet;
+derzeit unterstützt der Renderer TrueType-Schriftdateien.
+
+## Tests
+
+```sh
+go test ./...
+```

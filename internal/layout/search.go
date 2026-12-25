@@ -1,0 +1,121 @@
+package layout
+
+import (
+	"fmt"
+	"math"
+	"math/rand"
+	"strings"
+
+	"github.com/heiko-weber/WortWiese/internal/vocabulary"
+)
+
+// ArrangeFilledSearch fills each search line with deterministic random letters.
+func ArrangeFilledSearch(entries []vocabulary.Entry, fillers []string, settings Settings, measurer Measurer, seed int64, letterCase string) (Document, error) {
+	const lower = "abcdefghijklmnopqrstuvwxyz"
+	const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	var alphabet string
+	switch letterCase {
+	case "lower":
+		alphabet = lower
+	case "upper":
+		alphabet = upper
+	case "both":
+		alphabet = lower + upper
+	default:
+		return Document{}, fmt.Errorf("bitte Großbuchstaben, Kleinbuchstaben oder beide auswählen")
+	}
+	rng := rand.New(rand.NewSource(seed))
+	initialFillers := make([]string, len(fillers))
+	for i, filler := range fillers {
+		if len(filler) < 1 || len(filler) > 9 || strings.Trim(filler, lower) != "" {
+			return Document{}, fmt.Errorf("ungültige Füllbuchstabengruppe %d", i+1)
+		}
+		letters := make([]byte, len(filler))
+		for j := range letters {
+			letters[j] = alphabet[rng.Intn(len(alphabet))]
+		}
+		initialFillers[i] = string(letters)
+	}
+	settings.WordSpacingMM = 0
+	settings.segmentSpacingMM = settings.LetterSpacingMM
+	initial, err := arrangeSearch(entries, initialFillers, settings, measurer, alphabet)
+	if err != nil {
+		return Document{}, err
+	}
+	usableWidth := initial.WidthMM - 2*settings.MarginMM
+	filled := make([]vocabulary.Entry, 0, len(entries))
+	lineLengths := make([]int, 0, len(initial.Pages[0].Lines))
+	for _, line := range initial.Pages[0].Lines {
+		words := append([]Word(nil), line.Words...)
+		var lineWidth float64
+		for _, word := range words {
+			lineWidth += measuredWidth(word.Metrics)
+		}
+		lineWidth += float64(len(words)-1) * settings.segmentSpacingMM
+		firstSlot := 1
+		if len(words) == 1 {
+			firstSlot = 0
+		}
+		slot := firstSlot
+		for added := 0; ; added++ {
+			if added >= 10000 {
+				return Document{}, fmt.Errorf("zu viele Füllbuchstaben für eine Zeile")
+			}
+			placed := false
+			for checked := 0; checked < len(words)-firstSlot && !placed; checked++ {
+				index := firstSlot + (slot-firstSlot+checked)%(len(words)-firstSlot)
+				start := rng.Intn(len(alphabet))
+				for i := 0; i < len(alphabet); i++ {
+					letter := string(alphabet[(start+i)%len(alphabet)])
+					text := letter + words[index].Text
+					if firstSlot == 0 {
+						text = words[index].Text + letter
+					}
+					metrics, err := measureSpaced(measurer, text, settings.FontSizePt, settings.LetterSpacingMM)
+					if err != nil {
+						return Document{}, fmt.Errorf("Füllbuchstaben messen: %w", err)
+					}
+					if !validMetrics(metrics) {
+						return Document{}, fmt.Errorf("ungültige Schriftmetriken für Füllbuchstaben")
+					}
+					nextWidth := lineWidth - measuredWidth(words[index].Metrics) + measuredWidth(metrics)
+					if nextWidth > lineWidth+1e-9 && nextWidth <= usableWidth {
+						words[index].Text = text
+						words[index].Metrics = metrics
+						lineWidth = nextWidth
+						slot = firstSlot + (index-firstSlot+1)%(len(words)-firstSlot)
+						placed = true
+						break
+					}
+				}
+			}
+			if !placed {
+				break
+			}
+		}
+		lineLengths = append(lineLengths, len(words))
+		for _, word := range words {
+			filled = append(filled, vocabulary.Entry{ID: word.ID, Word: word.Text})
+		}
+	}
+	doc, err := Arrange(filled, settings, measurer)
+	if err != nil {
+		return Document{}, err
+	}
+	if len(doc.Pages) != 1 {
+		return Document{}, fmt.Errorf("die Wörter passen nicht auf eine Seite; bitte weniger Wörter auswählen")
+	}
+	if len(doc.Pages[0].Lines) != len(lineLengths) {
+		return Document{}, fmt.Errorf("gefüllte Zeilen konnten nicht unverändert angeordnet werden")
+	}
+	for i, line := range doc.Pages[0].Lines {
+		if len(line.Words) != lineLengths[i] {
+			return Document{}, fmt.Errorf("gefüllte Zeilen konnten nicht unverändert angeordnet werden")
+		}
+	}
+	return doc, nil
+}
+
+func measuredWidth(metrics TextMetrics) float64 {
+	return math.Max(metrics.AdvanceMM, metrics.RightMM) - math.Min(0, metrics.LeftMM)
+}

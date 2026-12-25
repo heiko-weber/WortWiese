@@ -1,0 +1,26 @@
+application:
+  name: WortWiese
+  port: "8181"
+vocabulary:
+  file: assets/vocabulary/wortliste.csv
+  metadata_file: ""
+page:
+  format: A4
+  orientation: portrait
+  margin_mm: 15
+font:
+  file: assets/fonts/PlaywriteDEGrund-Regular.ttf
+  size_pt: 16
+  embed: true
+layout:
+  mode: lines
+  word_direction: ltr
+  placement_direction: ltr
+  row_direction: top_down
+  word_spacing_mm: 12
+  line_spacing_mm: 18
+exercise:
+  order: random
+  seed: auto
+  repeat: 1
+  show_guidelines: false
