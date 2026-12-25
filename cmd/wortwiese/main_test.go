@@ -11,6 +11,36 @@ import (
 	"github.com/heiko-weber/WortWiese/internal/vocabulary"
 )
 
+func TestDefaultConfigLocation(t *testing.T) {
+	dir := t.TempDir()
+	executable := filepath.Join(dir, "wortwiese")
+	path, assets, err := defaultConfigLocation(executable)
+	if err != nil || path != defaultConfig || assets != "" {
+		t.Fatalf("missing packaged config: %q %q %v", path, assets, err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "configs"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	packaged := filepath.Join(dir, defaultConfig)
+	if err := os.WriteFile(packaged, []byte("application: {}\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	path, assets, err = defaultConfigLocation(executable)
+	if err != nil || path != packaged || assets != dir {
+		t.Fatalf("packaged config: %q %q %v", path, assets, err)
+	}
+	if got := assetPath(assets, "assets/fonts/font.ttf"); got != filepath.Join(dir, "assets", "fonts", "font.ttf") {
+		t.Fatalf("relative asset path: %q", got)
+	}
+	if got := assetPath(assets, ""); got != "" {
+		t.Fatalf("empty path changed: %q", got)
+	}
+	absolute := filepath.Join(t.TempDir(), "font.ttf")
+	if got := assetPath(assets, absolute); got != absolute {
+		t.Fatalf("absolute path changed: %q", got)
+	}
+}
+
 func TestLoadConfiguredVocabulary(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "words.csv")

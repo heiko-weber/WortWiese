@@ -1,0 +1,123 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - run: go vet ./...
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build release archives
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: sh scripts/package-release.sh "$VERSION" "$RUNNER_TEMP/release"
+      - name: Check archives and start Linux package
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          for archive in "$RUNNER_TEMP"/release/*.zip; do unzip -t "$archive"; done
+          mkdir "$RUNNER_TEMP/linux-package"
+          unzip -q "$RUNNER_TEMP/release/WortWiese-$VERSION-linux-amd64.zip" -d "$RUNNER_TEMP/linux-package"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/linux-package/wortwiese" -data-dir "$RUNNER_TEMP/linux-data" > "$RUNNER_TEMP/wortwiese.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8181/api/vocabulary > "$RUNNER_TEMP/vocabulary.json"; then
+              ready=true
+              break
+            fi
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$ready" != true ] || ! grep -q '"word"' "$RUNNER_TEMP/vocabulary.json"; then
+            cat "$RUNNER_TEMP/wortwiese.log"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-archives
+          path: ${{ runner.temp }}/release/*.zip
+          if-no-files-found: error
+
+  windows-smoke:
+    needs: package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-archives
+          path: ${{ runner.temp }}/release
+      - name: Start Windows package from another directory
+        shell: pwsh
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP "release/WortWiese-$env:VERSION-windows-amd64.zip"
+          $package = Join-Path $env:RUNNER_TEMP "windows-package"
+          Expand-Archive -Path $archive -DestinationPath $package
+          $binary = Join-Path $package "wortwiese.exe"
+          $data = Join-Path $env:RUNNER_TEMP "windows-data"
+          $process = Start-Process -FilePath $binary -ArgumentList "-data-dir `"$data`"" -WorkingDirectory $env:RUNNER_TEMP -PassThru
+          try {
+            $ready = $false
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              if ($process.HasExited) { throw "WortWiese beendet: $($process.ExitCode)" }
+              try {
+                $response = Invoke-RestMethod -Uri "http://127.0.0.1:8181/api/vocabulary" -TimeoutSec 2
+                if ($response.Count -gt 0 -and $response[0].word) { $ready = $true; break }
+              } catch {
+                Start-Sleep -Seconds 1
+              }
+            }
+            if (-not $ready) { throw "WortWiese wurde nicht erreichbar." }
+          } finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+          }
+
+  publish:
+    needs: [package, windows-smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-archives
+          path: release
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum ./*.zip > SHA256SUMS.txt
+          gh release create "$VERSION" ./*.zip SHA256SUMS.txt --verify-tag --generate-notes

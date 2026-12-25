@@ -4,7 +4,18 @@ WortWiese ist eine lokale Go-Anwendung für druckfertige Grundschul-Übungsblät
 
 ![WortWiese-Oberfläche mit Wortauswahl und PDF-Vorschau](assets/oberflaeche.png)
 
-## Start
+## Fertige Version
+
+Unter [Releases](https://github.com/heiko-weber/WortWiese/releases) gibt es
+portable ZIP-Pakete für Windows und Linux (jeweils 64-Bit-PCs). Das passende
+Paket vollständig entpacken und `wortwiese.exe` unter Windows bzw. `wortwiese`
+unter Linux starten. Bei Bedarf unter Linux `chmod +x wortwiese` ausführen.
+Die beim Start angezeigte lokale Adresse in Chrome oder Edge öffnen.
+Die enthaltenen Konfigurationsdateien, Schrift und Wortliste müssen neben dem
+Programm im Paketordner bleiben; eigene Wortlisten liegen im Benutzerdatenordner.
+Die Programme sind nicht digital signiert; Windows kann deshalb eine Warnung anzeigen.
+
+## Start aus dem Quellcode
 
 ```sh
 go run ./cmd/wortwiese -config configs/default.yaml
@@ -71,11 +82,15 @@ noch aus. Für den Druck 100 % Skalierung verwenden.
 
 ## Konfiguration
 
-Die Standardkonfiguration liegt in `configs/default.yaml`. Wortlisten werden über
+Die Standardkonfiguration liegt in `configs/default.yaml`. Bei den fertigen
+Paketen werden Konfiguration und relative Ressourcenpfade neben dem Programm
+aufgelöst, unabhängig vom Startverzeichnis. Bei `go run` oder einer explizit
+mit `-config` angegebenen Datei sind relative Pfade zum aktuellen
+Arbeitsverzeichnis relativ. Wortlisten werden über
 `vocabulary.file` und optional über `vocabulary.metadata_file` konfiguriert.
 Die konfigurierte Wortliste und optionale Metadaten dienen beim ersten Start
 zur Initialisierung des lokalen Wortlisten-Ordners. Die konfigurierten Pfade
-sind relativ zum aktuellen Arbeitsverzeichnis. Danach werden die Dateien im
+richten sich nach der genannten Pfadauflösung. Danach werden die Dateien im
 Wortlisten-Ordner verwendet. Ein Ladefehler verhindert den Serverstart.
 
 Die CSV benötigt die Spalten `id`, `word` und `kind`; `kind` ist `word` oder
@@ -112,4 +127,22 @@ derzeit unterstützt der Renderer TrueType-Schriftdateien.
 
 ```sh
 go test ./...
+```
+
+## Releases erstellen
+
+Ein gepushtes Versions-Tag wie `v0.1.0` startet den Release-Workflow. Nach
+Tests auf Linux und Windows baut er beide ZIP-Pakete, prüft deren Start und
+veröffentlicht sie zusammen mit `SHA256SUMS.txt` als GitHub-Release.
+Im Repository müssen GitHub Actions Releases erstellen dürfen.
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Zum lokalen Bauen werden Go und `zip` benötigt:
+
+```sh
+sh scripts/package-release.sh v0.1.0 /tmp/wortwiese-release
 ```

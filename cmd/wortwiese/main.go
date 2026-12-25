@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -14,12 +15,31 @@ import (
 	"github.com/heiko-weber/WortWiese/internal/web"
 )
 
+const defaultConfig = "configs/default.yaml"
+
 func main() {
-	configFile := flag.String("config", "configs/default.yaml", "path to the configuration file")
+	configFile := flag.String("config", defaultConfig, "path to the configuration file")
 	dataDir := flag.String("data-dir", "", "Wortlisten-Ordner (Standard: lokaler Benutzerdatenordner)")
 	flag.Parse()
 
-	cfg, err := config.Load(*configFile)
+	explicitConfig := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "config" {
+			explicitConfig = true
+		}
+	})
+	configPath, assetDir := *configFile, ""
+	if !explicitConfig {
+		executable, err := os.Executable()
+		if err != nil {
+			log.Fatalf("Programmverzeichnis ermitteln: %v", err)
+		}
+		configPath, assetDir, err = defaultConfigLocation(executable)
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
+	cfg, err := config.Load(configPath)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -33,13 +53,16 @@ func main() {
 	}
 	edited := ""
 	if filepath.Clean(cfg.Vocabulary.File) == filepath.Clean("assets/vocabulary/wortliste.csv") {
-		candidate := filepath.Join("assets", "vocabulary", "wortliste_bearbeitet.csv")
+		candidate := filepath.Join(assetDir, "assets", "vocabulary", "wortliste_bearbeitet.csv")
 		if _, err := os.Stat(candidate); err == nil {
 			edited = candidate
 		} else if !os.IsNotExist(err) {
 			log.Fatal(err)
 		}
 	}
+	cfg.Vocabulary.File = assetPath(assetDir, cfg.Vocabulary.File)
+	cfg.Vocabulary.MetadataFile = assetPath(assetDir, cfg.Vocabulary.MetadataFile)
+	cfg.Font.File = assetPath(assetDir, cfg.Font.File)
 	editor, err := vocabulary.NewLibrary(dir, cfg.Vocabulary.File, cfg.Vocabulary.MetadataFile, edited)
 	if err != nil {
 		log.Fatal(err)
@@ -68,6 +91,24 @@ func main() {
 	if err := http.ListenAndServe(addr, handler); err != nil && err != os.ErrClosed {
 		log.Fatal(err)
 	}
+}
+
+func defaultConfigLocation(executable string) (string, string, error) {
+	dir := filepath.Dir(executable)
+	path := filepath.Join(dir, defaultConfig)
+	if _, err := os.Stat(path); err == nil {
+		return path, dir, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", "", fmt.Errorf("Standardkonfiguration prüfen: %w", err)
+	}
+	return defaultConfig, "", nil
+}
+
+func assetPath(dir, path string) string {
+	if dir == "" || path == "" || filepath.IsAbs(path) {
+		return path
+	}
+	return filepath.Join(dir, path)
 }
 
 func searchSettings(cfg config.Config) (layout.Settings, error) {
