@@ -2,6 +2,8 @@
 
 WortWiese ist eine lokale Go-Anwendung für druckfertige Grundschul-Übungsblätter.
 
+![WortWiese-Oberfläche mit Wortauswahl und PDF-Vorschau](assets/oberflaeche.png)
+
 ## Start
 
 ```sh
