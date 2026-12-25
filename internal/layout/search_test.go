@@ -103,6 +103,85 @@ func TestFilledSearchRejectsInvalidLetterCase(t *testing.T) {
 	}
 }
 
+func TestFilledSearchWordList(t *testing.T) {
+	font, err := LoadFont(filepath.Join("..", "..", "assets", "fonts", "PlaywriteDEGrund-Regular.ttf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := []vocabulary.Entry{
+		{ID: "a", Word: "Haus"}, {ID: "b", Word: "Äpfel"},
+		{ID: "c", Word: "Straße"}, {ID: "d", Word: "Baum"},
+		{ID: "e", Word: "Katze"}, {ID: "f", Word: "Schule"},
+		{ID: "g", Word: "Mutter"}, {ID: "h", Word: "Vater"},
+	}
+	fillers := []string{"abc", "abc", "abc", "abc", "abc", "abc", "abc"}
+	for _, landscape := range []bool{false, true} {
+		for _, spacing := range []float64{0, 2 * 25.4 / 72} {
+			t.Run(fmt.Sprintf("landscape=%v/spacing=%v", landscape, spacing), func(t *testing.T) {
+				settings := DefaultSettings()
+				settings.Landscape = landscape
+				settings.LetterSpacingMM = spacing
+				doc, err := ArrangeFilledSearch(entries, fillers, settings, font, 42, "lower")
+				if err != nil {
+					t.Fatal(err)
+				}
+				withList, err := AppendSearchWordList(doc, entries, settings, font)
+				if err != nil {
+					t.Fatal(err)
+				}
+				searchLines := len(doc.Pages[0].Lines)
+				if !reflect.DeepEqual(doc.Pages[0].Lines, withList.Pages[0].Lines[:searchLines]) {
+					t.Fatal("adding the word list changed the search lines")
+				}
+				lastSearch := doc.Pages[0].Lines[searchLines-1]
+				bottom := 0.0
+				for _, word := range lastSearch.Words {
+					bottom = math.Max(bottom, word.BaselineMM+word.Metrics.DescentMM)
+				}
+				seen := make(map[string]string)
+				for _, line := range withList.Pages[0].Lines[searchLines:] {
+					for _, word := range line.Words {
+						if word.BaselineMM-word.Metrics.AscentMM < bottom+4-1e-8 ||
+							word.BaselineMM+word.Metrics.DescentMM > doc.HeightMM-doc.MarginMM+1e-8 {
+							t.Fatalf("word list overlaps search or page margin: %+v", word)
+						}
+						metrics, err := font.MeasureSpaced(word.Text, settings.FontSizePt, spacing)
+						if err != nil || metrics != word.Metrics {
+							t.Fatalf("incorrect word list metrics: %v", err)
+						}
+						seen[word.ID] = word.Text
+					}
+				}
+				for _, entry := range entries {
+					if seen[entry.ID] != entry.Word {
+						t.Errorf("missing list entry %q: %v", entry.Word, seen)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestFilledSearchWordListOverflow(t *testing.T) {
+	font, err := LoadFont(filepath.Join("..", "..", "assets", "fonts", "PlaywriteDEGrund-Regular.ttf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := DefaultSettings()
+	entries := []vocabulary.Entry{{ID: "a", Word: "Haus"}}
+	doc, err := ArrangeFilledSearch(entries, nil, settings, font, 42, "lower")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range doc.Pages[0].Lines[0].Words {
+		word := &doc.Pages[0].Lines[0].Words[i]
+		word.BaselineMM = doc.HeightMM - doc.MarginMM - word.Metrics.DescentMM
+	}
+	if _, err := AppendSearchWordList(doc, entries, settings, font); err == nil || !strings.Contains(err.Error(), "weniger Wörter") {
+		t.Fatalf("expected clear page overflow error, got %v", err)
+	}
+}
+
 func TestFilledSearchLetterSpacing(t *testing.T) {
 	font, err := LoadFont(filepath.Join("..", "..", "assets", "fonts", "PlaywriteDEGrund-Regular.ttf"))
 	if err != nil {

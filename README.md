@@ -61,6 +61,9 @@ Die Suchwörter können wie in der Wortliste, komplett groß oder komplett klein
 geschrieben werden. Die Originalschreibweise wird nicht automatisch korrigiert.
 Der Buchstabenabstand lässt sich für Suchwörter und Füllbuchstaben auf normal,
 weit oder extra weit einstellen. Die Kopfzeile bleibt unverändert.
+Optional kann die Liste der Suchwörter unter dem Wortsuchblatt angezeigt werden.
+Sie benötigt zusätzlich Platz auf derselben Seite; falls nötig, weniger Wörter
+auswählen.
 
 Als Ausgabevariante kann auch „Wörtergitter“ gewählt werden. Dabei stehen die
 Suchwörter waagerecht von links nach rechts in einem mit Füllbuchstaben gefüllten

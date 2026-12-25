@@ -114,6 +114,34 @@ func TestGridPreview(t *testing.T) {
 	}
 }
 
+func TestSearchPreviewWordList(t *testing.T) {
+	handler := testServer(t, []vocabulary.Entry{{ID: "a", Word: "Haus"}}, layout.DefaultSettings())
+	body := `{"ids":["a"],"seed":"42","reshuffle":false,"word_case":"upper","letter_case":"lower","letter_spacing":"wide"`
+	original := request(t, handler, "POST", "/api/preview", body+`}`, "application/json")
+	without := request(t, handler, "POST", "/api/preview", body+`,"show_words":false}`, "application/json")
+	with := request(t, handler, "POST", "/api/preview", body+`,"show_words":true}`, "application/json")
+	if original.Code != http.StatusOK || without.Code != http.StatusOK || with.Code != http.StatusOK {
+		t.Fatalf("preview status: %d / %d / %d: %s", original.Code, without.Code, with.Code, with.Body.String())
+	}
+	if !bytes.Equal(original.Body.Bytes(), without.Body.Bytes()) || bytes.Equal(original.Body.Bytes(), with.Body.Bytes()) {
+		t.Fatal("word list must be optional and preserve the original default")
+	}
+	if _, err := exec.LookPath("pdftotext"); err != nil {
+		t.Skip("pdftotext not installed")
+	}
+	path := filepath.Join(t.TempDir(), "preview.pdf")
+	if err := os.WriteFile(path, with.Body.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	text, err := exec.Command("pdftotext", "-enc", "UTF-8", "-raw", path, "-").CombinedOutput()
+	if err != nil {
+		t.Fatalf("pdftotext: %v: %s", err, text)
+	}
+	if strings.Count(string(text), "HAUS") != 2 {
+		t.Fatalf("expected the uppercase word in both the search and list: %q", text)
+	}
+}
+
 func TestPreviewLetterSpacing(t *testing.T) {
 	handler := testServer(t, []vocabulary.Entry{{ID: "a", Word: "Haus"}}, layout.DefaultSettings())
 	pdfs := make(map[string][]byte)

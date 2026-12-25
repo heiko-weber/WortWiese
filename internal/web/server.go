@@ -221,6 +221,9 @@ func (s *server) preview(w http.ResponseWriter, r *http.Request) {
 		doc, err = layout.ArrangeGrid(ordered, settings, s.font, exercise.Seed(), request.LetterCase, request.GridSize, request.ShowWords)
 	} else {
 		doc, err = layout.ArrangeFilledSearch(ordered, exercise.Fillers(), settings, s.font, exercise.Seed(), request.LetterCase)
+		if err == nil && request.ShowWords {
+			doc, err = layout.AppendSearchWordList(doc, ordered, settings, s.font)
+		}
 	}
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)

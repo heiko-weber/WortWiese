@@ -116,6 +116,42 @@ func ArrangeFilledSearch(entries []vocabulary.Entry, fillers []string, settings 
 	return doc, nil
 }
 
+// AppendSearchWordList adds the selected words below the filled search lines.
+func AppendSearchWordList(doc Document, entries []vocabulary.Entry, settings Settings, measurer Measurer) (Document, error) {
+	if len(doc.Pages) != 1 || len(doc.Pages[0].Lines) == 0 || doc.LetterSpacingMM != settings.LetterSpacingMM {
+		return Document{}, fmt.Errorf("ungültiges Layout für die Suchwortliste")
+	}
+	settings.WordSpacingMM = 4
+	settings.LineSpacingMM = 8
+	settings.segmentSpacingMM = 0
+	settings.GuidelineOffsetsMM = nil
+	list, err := Arrange(entries, settings, measurer)
+	if err != nil {
+		return Document{}, err
+	}
+	if len(list.Pages) != 1 {
+		return Document{}, fmt.Errorf("die Suchwortliste passt nicht auf die Seite; bitte weniger Wörter auswählen")
+	}
+	last := doc.Pages[0].Lines[len(doc.Pages[0].Lines)-1]
+	bottom := 0.0
+	for _, word := range last.Words {
+		bottom = math.Max(bottom, word.BaselineMM+word.Metrics.DescentMM)
+	}
+	offset := bottom + 4 - (settings.MarginMM + settings.HeaderHeightMM)
+	lines := list.Pages[0].Lines
+	for _, line := range lines {
+		for i := range line.Words {
+			line.Words[i].BaselineMM += offset
+			if line.Words[i].BaselineMM+line.Words[i].Metrics.DescentMM > doc.HeightMM-doc.MarginMM {
+				return Document{}, fmt.Errorf("das Wortsuchblatt und die Suchwortliste passen nicht auf eine Seite; bitte weniger Wörter auswählen")
+			}
+		}
+	}
+	doc.Pages = append([]Page(nil), doc.Pages...)
+	doc.Pages[0].Lines = append(append([]Line(nil), doc.Pages[0].Lines...), lines...)
+	return doc, nil
+}
+
 func measuredWidth(metrics TextMetrics) float64 {
 	return math.Max(metrics.AdvanceMM, metrics.RightMM) - math.Min(0, metrics.LeftMM)
 }
