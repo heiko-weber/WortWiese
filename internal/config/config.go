@@ -62,7 +62,10 @@ func Load(path string) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("configuration file %q: %w", path, err)
 	}
+	return Parse(path, data)
+}
 
+func Parse(path string, data []byte) (Config, error) {
 	var cfg Config
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".yaml", ".yml":

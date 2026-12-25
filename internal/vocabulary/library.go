@@ -50,6 +50,17 @@ func UserLibraryDir() (string, error) {
 }
 
 func NewLibrary(dir, initial, metadata, edited string) (*Library, error) {
+	return newLibrary(dir, initial, metadata, edited, nil, false)
+}
+
+func NewLibraryFromData(dir, name string, data []byte) (*Library, error) {
+	if name == "" || filepath.Base(name) != name || strings.ContainsAny(name, `/\`) {
+		return nil, fmt.Errorf("ungültiger Name für die Standardwortliste")
+	}
+	return newLibrary(dir, name, "", "", data, true)
+}
+
+func newLibrary(dir, initial, metadata, edited string, initialData []byte, embedded bool) (*Library, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, fmt.Errorf("Wortlisten-Ordner erstellen: %w", err)
 	}
@@ -72,7 +83,11 @@ func NewLibrary(dir, initial, metadata, edited string) (*Library, error) {
 		return nil, err
 	}
 	if errors.Is(stateErr, os.ErrNotExist) && len(names) == 0 {
-		if _, err := Load(initial, metadata); err != nil {
+		if embedded {
+			if _, err := loadEntriesData(initial, initialData); err != nil {
+				return nil, fmt.Errorf("Erste Wortliste laden: %w", err)
+			}
+		} else if _, err := Load(initial, metadata); err != nil {
 			return nil, fmt.Errorf("Erste Wortliste laden: %w", err)
 		}
 		if edited != "" {
@@ -87,7 +102,13 @@ func NewLibrary(dir, initial, metadata, edited string) (*Library, error) {
 		if err := marker.Close(); err != nil {
 			return nil, fmt.Errorf("Einrichtung markieren: %w", err)
 		}
-		if err := copyNew(initial, filepath.Join(dir, filepath.Base(initial))); err != nil {
+		target := filepath.Join(dir, filepath.Base(initial))
+		if embedded {
+			err = writeNew(initialData, target)
+		} else {
+			err = copyNew(initial, target)
+		}
+		if err != nil {
 			return nil, err
 		}
 		if edited != "" {
@@ -130,6 +151,10 @@ func copyNew(source, target string) error {
 	if err != nil {
 		return err
 	}
+	return writeNew(data, target)
+}
+
+func writeNew(data []byte, target string) error {
 	f, err := os.CreateTemp(filepath.Dir(target), ".wortliste-*.tmp")
 	if err != nil {
 		return fmt.Errorf("Wortliste %q anlegen: %w", target, err)

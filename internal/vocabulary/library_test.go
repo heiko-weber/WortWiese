@@ -7,6 +7,47 @@ import (
 	"testing"
 )
 
+func TestLibraryFromDataPreservesChanges(t *testing.T) {
+	dir := t.TempDir()
+	data := []byte("id,word,kind\n1,Haus,word\n")
+	library, err := NewLibraryFromData(dir, "wortliste.csv", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := library.Snapshot()
+	if err != nil || len(snapshot.Entries) != 1 || snapshot.Entries[0].Word != "Haus" {
+		t.Fatalf("initial list: %+v, %v", snapshot, err)
+	}
+	entries := append([]Entry(nil), snapshot.Entries...)
+	entries[0].Word = "Wald"
+	if _, err := library.Save(snapshot.Revision, entries); err != nil {
+		t.Fatal(err)
+	}
+	restarted, err := NewLibraryFromData(dir, "wortliste.csv", []byte("invalid"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	after, err := restarted.Snapshot()
+	if err != nil || after.Entries[0].Word != "Wald" {
+		t.Fatalf("saved list not preserved: %+v, %v", after, err)
+	}
+	original, err := os.ReadFile(filepath.Join(dir, "wortliste.csv"))
+	if err != nil || string(original) != string(data) {
+		t.Fatalf("original list changed: %q, %v", original, err)
+	}
+}
+
+func TestLibraryFromDataRejectsInvalidInput(t *testing.T) {
+	for _, name := range []string{"", "../liste.csv", `dir\liste.csv`} {
+		if _, err := NewLibraryFromData(t.TempDir(), name, nil); err == nil {
+			t.Fatalf("expected invalid name error for %q", name)
+		}
+	}
+	if _, err := NewLibraryFromData(t.TempDir(), "wortliste.csv", []byte("invalid")); err == nil {
+		t.Fatal("expected invalid vocabulary error")
+	}
+}
+
 func TestLibraryInitializesAndSwitchesSources(t *testing.T) {
 	dir := t.TempDir()
 	initial := filepath.Join(dir, "original.csv")

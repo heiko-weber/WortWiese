@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/heiko-weber/WortWiese/assets"
+	"github.com/heiko-weber/WortWiese/configs"
 	"github.com/heiko-weber/WortWiese/internal/config"
 	"github.com/heiko-weber/WortWiese/internal/layout"
 	"github.com/heiko-weber/WortWiese/internal/vocabulary"
@@ -20,8 +22,15 @@ const defaultConfig = "configs/default.yaml"
 func main() {
 	configFile := flag.String("config", defaultConfig, "path to the configuration file")
 	dataDir := flag.String("data-dir", "", "Wortlisten-Ordner (Standard: lokaler Benutzerdatenordner)")
+	licenses := flag.Bool("licenses", false, "Lizenzhinweise anzeigen")
 	flag.Parse()
 
+	if *licenses {
+		if err := assets.WriteLicenses(os.Stdout); err != nil {
+			log.Fatalf("Lizenzhinweise ausgeben: %v", err)
+		}
+		return
+	}
 	explicitConfig := false
 	flag.Visit(func(f *flag.Flag) {
 		if f.Name == "config" {
@@ -39,7 +48,21 @@ func main() {
 			log.Fatal(err)
 		}
 	}
-	cfg, err := config.Load(configPath)
+	embedded := false
+	if !explicitConfig {
+		if _, err := os.Stat(configPath); errors.Is(err, os.ErrNotExist) {
+			embedded = true
+		} else if err != nil {
+			log.Fatalf("Standardkonfiguration prüfen: %v", err)
+		}
+	}
+	var cfg config.Config
+	var err error
+	if embedded {
+		cfg, err = config.Parse(defaultConfig, configs.Default)
+	} else {
+		cfg, err = config.Load(configPath)
+	}
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -51,21 +74,42 @@ func main() {
 			log.Fatal(err)
 		}
 	}
-	edited := ""
-	if filepath.Clean(cfg.Vocabulary.File) == filepath.Clean("assets/vocabulary/wortliste.csv") {
-		candidate := filepath.Join(assetDir, "assets", "vocabulary", "wortliste_bearbeitet.csv")
-		if _, err := os.Stat(candidate); err == nil {
-			edited = candidate
-		} else if !os.IsNotExist(err) {
+	var editor *vocabulary.Library
+	var fontData []byte
+	if embedded {
+		data, err := assets.Vocabulary()
+		if err != nil {
+			log.Fatalf("Standardwortliste lesen: %v", err)
+		}
+		editor, err = vocabulary.NewLibraryFromData(dir, "wortliste.csv", data)
+		if err != nil {
 			log.Fatal(err)
 		}
-	}
-	cfg.Vocabulary.File = assetPath(assetDir, cfg.Vocabulary.File)
-	cfg.Vocabulary.MetadataFile = assetPath(assetDir, cfg.Vocabulary.MetadataFile)
-	cfg.Font.File = assetPath(assetDir, cfg.Font.File)
-	editor, err := vocabulary.NewLibrary(dir, cfg.Vocabulary.File, cfg.Vocabulary.MetadataFile, edited)
-	if err != nil {
-		log.Fatal(err)
+		fontData, err = assets.Font()
+		if err != nil {
+			log.Fatalf("Standardschrift lesen: %v", err)
+		}
+	} else {
+		edited := ""
+		if filepath.Clean(cfg.Vocabulary.File) == filepath.Clean("assets/vocabulary/wortliste.csv") {
+			candidate := filepath.Join(assetDir, "assets", "vocabulary", "wortliste_bearbeitet.csv")
+			if _, err := os.Stat(candidate); err == nil {
+				edited = candidate
+			} else if !os.IsNotExist(err) {
+				log.Fatal(err)
+			}
+		}
+		cfg.Vocabulary.File = assetPath(assetDir, cfg.Vocabulary.File)
+		cfg.Vocabulary.MetadataFile = assetPath(assetDir, cfg.Vocabulary.MetadataFile)
+		cfg.Font.File = assetPath(assetDir, cfg.Font.File)
+		editor, err = vocabulary.NewLibrary(dir, cfg.Vocabulary.File, cfg.Vocabulary.MetadataFile, edited)
+		if err != nil {
+			log.Fatal(err)
+		}
+		fontData, err = os.ReadFile(cfg.Font.File)
+		if err != nil {
+			log.Fatalf("Schriftdatei %q: %v", cfg.Font.File, err)
+		}
 	}
 	snapshot, err := editor.Snapshot()
 	if err != nil {
@@ -73,10 +117,6 @@ func main() {
 	}
 	log.Printf("Wortliste geladen: %d Einträge", len(snapshot.Entries))
 
-	fontData, err := os.ReadFile(cfg.Font.File)
-	if err != nil {
-		log.Fatalf("Schriftdatei %q: %v", cfg.Font.File, err)
-	}
 	settings, err := searchSettings(cfg)
 	if err != nil {
 		log.Fatal(err)

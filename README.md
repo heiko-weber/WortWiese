@@ -6,14 +6,15 @@ WortWiese ist eine lokale Go-Anwendung für druckfertige Grundschul-Übungsblät
 
 ## Fertige Version
 
-Unter [Releases](https://github.com/heiko-weber/WortWiese/releases) gibt es
-portable ZIP-Pakete für Windows und Linux (jeweils 64-Bit-PCs). Das passende
-Paket vollständig entpacken und `wortwiese.exe` unter Windows bzw. `wortwiese`
-unter Linux starten. Bei Bedarf unter Linux `chmod +x wortwiese` ausführen.
+Unter [Releases](https://github.com/heiko-weber/WortWiese/releases) stehen
+eigenständige Programme für Windows und Linux (jeweils 64-Bit-PCs) bereit.
+Die passende Datei herunterladen und starten; Entpacken ist nicht erforderlich.
+Unter Linux die Datei bei Bedarf mit `chmod +x DATEINAME` ausführbar machen.
 Die beim Start angezeigte lokale Adresse in Chrome oder Edge öffnen.
-Die enthaltenen Konfigurationsdateien, Schrift und Wortliste müssen neben dem
-Programm im Paketordner bleiben; eigene Wortlisten liegen im Benutzerdatenordner.
+Die Standardkonfiguration, Schrift und Wortliste sind im Programm enthalten;
+eigene und bearbeitete Wortlisten liegen im Benutzerdatenordner.
 Die Programme sind nicht digital signiert; Windows kann deshalb eine Warnung anzeigen.
+Lizenzhinweise lassen sich im Terminal mit `DATEINAME -licenses` anzeigen.
 
 ## Start aus dem Quellcode
 
@@ -34,8 +35,10 @@ eine Wortliste an einem anderen Ort auswählen. Diese wird zur Verarbeitung
 temporär im Speicher gehalten und nach einem Serverneustart nicht automatisch
 wieder geöffnet. Die zuletzt gewählte Liste aus dem Wortlisten-Ordner bleibt
 hingegen nach einem Neustart aktiv. Beim Wechsel wird die aktuelle Wortauswahl zurückgesetzt.
-Beim ersten Start wird die bisherige Wortliste einschließlich der vorhandenen
-bearbeiteten Fassung dorthin kopiert; die ursprünglichen Dateien bleiben erhalten.
+Beim ersten Start wird die Standardwortliste dorthin kopiert. Bei Verwendung
+einer externen Konfiguration wird stattdessen deren Wortliste einschließlich
+einer gegebenenfalls vorhandenen bearbeiteten Fassung kopiert; die ursprünglichen
+Dateien bleiben erhalten.
 Der Ordner lässt sich beim Start mit `-data-dir PFAD` überschreiben.
 
 Wörter einzeln, nach zwei bis fünf Buchstaben oder aus der gesamten Wortliste
@@ -82,11 +85,12 @@ noch aus. Für den Druck 100 % Skalierung verwenden.
 
 ## Konfiguration
 
-Die Standardkonfiguration liegt in `configs/default.yaml`. Bei den fertigen
-Paketen werden Konfiguration und relative Ressourcenpfade neben dem Programm
-aufgelöst, unabhängig vom Startverzeichnis. Bei `go run` oder einer explizit
-mit `-config` angegebenen Datei sind relative Pfade zum aktuellen
-Arbeitsverzeichnis relativ. Wortlisten werden über
+Die Standardkonfiguration ist im Programm enthalten und liegt im Quellcode in
+`configs/default.yaml`. Für Kompatibilität werden externe Standardkonfigurationen
+neben dem Programm oder im Arbeitsverzeichnis bevorzugt, falls vorhanden.
+Bei einer Konfiguration neben dem Programm sind relative Ressourcenpfade zu
+dessen Verzeichnis relativ; bei `go run` oder einer explizit mit `-config`
+angegebenen Datei zum aktuellen Arbeitsverzeichnis. Wortlisten werden über
 `vocabulary.file` und optional über `vocabulary.metadata_file` konfiguriert.
 Die konfigurierte Wortliste und optionale Metadaten dienen beim ersten Start
 zur Initialisierung des lokalen Wortlisten-Ordners. Die konfigurierten Pfade
@@ -132,7 +136,7 @@ go test ./...
 ## Releases erstellen
 
 Ein gepushtes Versions-Tag wie `v0.1.0` startet den Release-Workflow. Nach
-Tests auf Linux und Windows baut er beide ZIP-Pakete, prüft deren Start und
+Tests auf Linux und Windows baut er beide eigenständigen Programme, prüft deren Start und
 veröffentlicht sie zusammen mit `SHA256SUMS.txt` als GitHub-Release.
 Im Repository müssen GitHub Actions Releases erstellen dürfen.
 
@@ -141,7 +145,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-Zum lokalen Bauen werden Go und `zip` benötigt:
+Zum lokalen Bauen wird Go benötigt:
 
 ```sh
 sh scripts/package-release.sh v0.1.0 /tmp/wortwiese-release

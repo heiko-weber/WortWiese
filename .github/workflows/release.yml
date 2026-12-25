@@ -30,20 +30,17 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Build release archives
+      - name: Build standalone binaries
         env:
           VERSION: ${{ github.ref_name }}
         run: sh scripts/package-release.sh "$VERSION" "$RUNNER_TEMP/release"
-      - name: Check archives and start Linux package
+      - name: Start standalone Linux binary
         env:
           VERSION: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          for archive in "$RUNNER_TEMP"/release/*.zip; do unzip -t "$archive"; done
-          mkdir "$RUNNER_TEMP/linux-package"
-          unzip -q "$RUNNER_TEMP/release/WortWiese-$VERSION-linux-amd64.zip" -d "$RUNNER_TEMP/linux-package"
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/linux-package/wortwiese" -data-dir "$RUNNER_TEMP/linux-data" > "$RUNNER_TEMP/wortwiese.log" 2>&1 &
+          "$RUNNER_TEMP/release/WortWiese-$VERSION-linux-amd64" -data-dir "$RUNNER_TEMP/linux-data" > "$RUNNER_TEMP/wortwiese.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
           ready=false
@@ -61,8 +58,10 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: release-archives
-          path: ${{ runner.temp }}/release/*.zip
+          name: release-binaries
+          path: |
+            ${{ runner.temp }}/release/*-linux-amd64
+            ${{ runner.temp }}/release/*-windows-amd64.exe
           if-no-files-found: error
 
   windows-smoke:
@@ -71,18 +70,15 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: release-archives
+          name: release-binaries
           path: ${{ runner.temp }}/release
-      - name: Start Windows package from another directory
+      - name: Start standalone Windows binary
         shell: pwsh
         env:
           VERSION: ${{ github.ref_name }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $archive = Join-Path $env:RUNNER_TEMP "release/WortWiese-$env:VERSION-windows-amd64.zip"
-          $package = Join-Path $env:RUNNER_TEMP "windows-package"
-          Expand-Archive -Path $archive -DestinationPath $package
-          $binary = Join-Path $package "wortwiese.exe"
+          $binary = Join-Path $env:RUNNER_TEMP "release/WortWiese-$env:VERSION-windows-amd64.exe"
           $data = Join-Path $env:RUNNER_TEMP "windows-data"
           $process = Start-Process -FilePath $binary -ArgumentList "-data-dir `"$data`"" -WorkingDirectory $env:RUNNER_TEMP -PassThru
           try {
@@ -109,7 +105,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: release-archives
+          name: release-binaries
           path: release
       - name: Publish GitHub release
         env:
@@ -119,5 +115,7 @@ jobs:
         run: |
           set -euo pipefail
           cd release
-          sha256sum ./*.zip > SHA256SUMS.txt
-          gh release create "$VERSION" ./*.zip SHA256SUMS.txt --verify-tag --generate-notes
+          linux="WortWiese-$VERSION-linux-amd64"
+          windows="WortWiese-$VERSION-windows-amd64.exe"
+          sha256sum "$linux" "$windows" > SHA256SUMS.txt
+          gh release create "$VERSION" "$linux" "$windows" SHA256SUMS.txt --verify-tag --generate-notes
