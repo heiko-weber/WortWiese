@@ -57,6 +57,23 @@ func PDF(doc layout.Document, fontData []byte) ([]byte, error) {
 			}
 		}
 		pdf.SetLineWidth(0.1)
+		if grid := page.Grid; grid != nil {
+			right := grid.XMM + float64(grid.Columns)*grid.CellMM
+			bottom := grid.YMM + float64(grid.Rows)*grid.CellMM
+			if !finite(grid.XMM) || !finite(grid.YMM) || !finite(grid.CellMM) || grid.CellMM <= 0 ||
+				grid.Columns < 1 || grid.Rows < 1 || grid.XMM < doc.MarginMM || grid.YMM < doc.MarginMM ||
+				right > doc.WidthMM-doc.MarginMM || bottom > doc.HeightMM-doc.MarginMM {
+				return nil, fmt.Errorf("Gitter außerhalb des Seitenbereichs")
+			}
+			for col := 0; col <= grid.Columns; col++ {
+				x := grid.XMM + float64(col)*grid.CellMM
+				pdf.Line(x, grid.YMM, x, bottom)
+			}
+			for row := 0; row <= grid.Rows; row++ {
+				y := grid.YMM + float64(row)*grid.CellMM
+				pdf.Line(grid.XMM, y, right, y)
+			}
+		}
 		for _, line := range page.Lines {
 			for _, y := range line.GuidelinesMM {
 				if !finite(y) || y < doc.MarginMM || y > doc.HeightMM-doc.MarginMM {

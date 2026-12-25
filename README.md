@@ -62,6 +62,17 @@ geschrieben werden. Die Originalschreibweise wird nicht automatisch korrigiert.
 Der Buchstabenabstand lässt sich für Suchwörter und Füllbuchstaben auf normal,
 weit oder extra weit einstellen. Die Kopfzeile bleibt unverändert.
 
+Als Ausgabevariante kann auch „Wörtergitter“ gewählt werden. Dabei stehen die
+Suchwörter waagerecht von links nach rechts in einem mit Füllbuchstaben gefüllten
+Kästchengitter auf der oberen Hälfte einer A4-Seite. Die untere Hälfte bleibt frei.
+Die Kästchengröße ist normal (10 mm), weit (12 mm) oder extra weit (14 mm); die
+Zeilen- und Spaltenzahl ergibt sich aus dem Platz. Eine Suchwortliste kann
+zusätzlich eingeblendet werden und benötigt Platz innerhalb der oberen Hälfte.
+Für das Gitter sind nur einzelne Wörter aus Buchstaben geeignet, keine Ausdrücke
+mit Leerzeichen oder Satzzeichen. Passen die Wörter nicht, weniger Wörter oder
+kleinere Kästchen wählen. Rückwärts und diagonal platzierte Wörter sind noch
+nicht vorgesehen.
+
 Über „Wortliste bearbeiten“ können Einträge hinzugefügt, geändert oder entfernt
 werden. Beim Speichern öffnet sich ein Dateidialog für Speicherort und Namen
 einer CSV-Datei. Die ursprüngliche Datei wird nur überschrieben, wenn sie im

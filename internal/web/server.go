@@ -107,6 +107,9 @@ func (s *server) preview(w http.ResponseWriter, r *http.Request) {
 		WordCase      string   `json:"word_case,omitempty"`
 		LetterSpacing string   `json:"letter_spacing,omitempty"`
 		Revision      string   `json:"revision,omitempty"`
+		Mode          string   `json:"mode,omitempty"`
+		GridSize      string   `json:"grid_size,omitempty"`
+		ShowWords     bool     `json:"show_words,omitempty"`
 	}
 	if err := decoder.Decode(&request); err != nil {
 		requestError(w, err)
@@ -141,6 +144,10 @@ func (s *server) preview(w http.ResponseWriter, r *http.Request) {
 	}
 	if selected.Count() == 0 {
 		http.Error(w, "Bitte mindestens ein Wort auswählen.", http.StatusBadRequest)
+		return
+	}
+	if request.Mode != "" && request.Mode != "search" && request.Mode != "grid" {
+		http.Error(w, "Ungültige Ausgabevariante.", http.StatusBadRequest)
 		return
 	}
 	if request.LetterCase == "" {
@@ -209,7 +216,12 @@ func (s *server) preview(w http.ResponseWriter, r *http.Request) {
 		}
 		ordered = append(ordered, entry)
 	}
-	doc, err := layout.ArrangeFilledSearch(ordered, exercise.Fillers(), settings, s.font, exercise.Seed(), request.LetterCase)
+	var doc layout.Document
+	if request.Mode == "grid" {
+		doc, err = layout.ArrangeGrid(ordered, settings, s.font, exercise.Seed(), request.LetterCase, request.GridSize, request.ShowWords)
+	} else {
+		doc, err = layout.ArrangeFilledSearch(ordered, exercise.Fillers(), settings, s.font, exercise.Seed(), request.LetterCase)
+	}
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return

@@ -19,6 +19,9 @@ const download = document.querySelector("#download");
 const preview = document.querySelector("#preview");
 const previewEmpty = document.querySelector("#preview-empty");
 const feedback = document.querySelector("#feedback");
+const gridOptions = document.querySelector("#grid-options");
+const spacingOptions = document.querySelector("#spacing-options");
+const showWords = document.querySelector("#show-words");
 const editorDialog = document.querySelector("#vocabulary-editor");
 const editorForm = document.querySelector("#editor-form");
 const editorFields = document.querySelector("#editor-fields");
@@ -256,8 +259,13 @@ lengthButtons.forEach(button => {
   });
 });
 
-document.querySelectorAll('input[name="letter-case"], input[name="word-case"], input[name="letter-spacing"]').forEach(input => {
-  input.addEventListener("change", () => invalidatePreview(false));
+document.querySelectorAll('input[name="letter-case"], input[name="word-case"], input[name="letter-spacing"], input[name="mode"], input[name="grid-size"], #show-words').forEach(input => {
+  input.addEventListener("change", () => {
+    const grid = document.querySelector('input[name="mode"]:checked').value === "grid";
+    gridOptions.hidden = !grid;
+    spacingOptions.hidden = grid;
+    invalidatePreview(false);
+  });
 });
 
 generate.addEventListener("click", async () => {
@@ -269,18 +277,21 @@ generate.addEventListener("click", async () => {
   const letterCase = document.querySelector('input[name="letter-case"]:checked').value;
   const wordCase = document.querySelector('input[name="word-case"]:checked').value;
   const letterSpacing = document.querySelector('input[name="letter-spacing"]:checked').value;
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  const gridSize = document.querySelector('input[name="grid-size"]:checked').value;
+  const options = {ids: [...selected], letter_case: letterCase, word_case: wordCase,
+    letter_spacing: letterSpacing, mode, grid_size: gridSize, show_words: showWords.checked,
+    revision: vocabularyRevision};
   invalidatePreview(false);
   const controller = new AbortController();
   request = controller;
   generate.disabled = true;
-  feedback.textContent = "Dein Wortsuchblatt wird erstellt …";
+  feedback.textContent = "Dein Arbeitsblatt wird erstellt …";
   try {
     const response = await fetch("/api/preview", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify(seed === null
-        ? {ids: [...selected], letter_case: letterCase, word_case: wordCase, letter_spacing: letterSpacing, revision: vocabularyRevision}
-        : {ids: [...selected], letter_case: letterCase, word_case: wordCase, letter_spacing: letterSpacing, revision: vocabularyRevision, seed, reshuffle}),
+      body: JSON.stringify(seed === null ? options : {...options, seed, reshuffle}),
       signal: controller.signal,
     });
     if (!response.ok) throw new Error((await response.text()).trim() || "Die Vorschau konnte nicht erstellt werden.");
@@ -296,7 +307,7 @@ generate.addEventListener("click", async () => {
     previewEmpty.hidden = true;
     download.hidden = false;
     generate.textContent = "Neu mischen";
-    feedback.textContent = "Dein Wortsuchblatt ist fertig.";
+    feedback.textContent = "Dein Arbeitsblatt ist fertig.";
   } catch (error) {
     if (error.name !== "AbortError" && request === controller) {
       feedback.textContent = error.message || "Die Vorschau konnte nicht erstellt werden.";
@@ -319,7 +330,8 @@ download.addEventListener("click", async () => {
   download.disabled = true;
   try {
     const handle = await window.showSaveFilePicker({
-      suggestedName: "wortwiese-wortsuchblatt.pdf",
+      suggestedName: document.querySelector('input[name="mode"]:checked').value === "grid"
+        ? "wortwiese-woertergitter.pdf" : "wortwiese-wortsuchblatt.pdf",
       types: [{description: "PDF-Dokument", accept: {"application/pdf": [".pdf"]}}],
       excludeAcceptAllOption: true,
     });

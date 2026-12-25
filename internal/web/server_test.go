@@ -76,6 +76,8 @@ func TestPreviewValidation(t *testing.T) {
 		{`{"ids":["a"],"letter_case":"none"}`, "application/json", 400, "Großbuchstaben"},
 		{`{"ids":["a"],"word_case":"bad"}`, "application/json", 400, "Schreibweise"},
 		{`{"ids":["a"],"letter_spacing":"bad"}`, "application/json", 400, "Buchstabenabstand"},
+		{`{"ids":["a"],"mode":"bad"}`, "application/json", 400, "Ausgabevariante"},
+		{`{"ids":["a"],"mode":"grid","grid_size":"bad"}`, "application/json", 400, "Kästchengröße"},
 		{`{"ids":["a"],"extra":1}`, "application/json", 400, "Ungültige"},
 		{`{"ids":["a"]} {}`, "application/json", 400, "Ungültige"},
 		{`{"ids":["a"]}`, "text/plain", 415, "JSON"},
@@ -87,6 +89,27 @@ func TestPreviewValidation(t *testing.T) {
 		response := request(t, handler, "POST", "/api/preview", test.body, test.contentType)
 		if response.Code != test.status || !strings.Contains(response.Body.String(), test.message) {
 			t.Errorf("got %d %q; want %d containing %q", response.Code, response.Body.String(), test.status, test.message)
+		}
+	}
+}
+
+func TestGridPreview(t *testing.T) {
+	settings := layout.DefaultSettings()
+	settings.HeaderText = "Name: __________________   Datum: __________"
+	settings.HeaderHeightMM = 12 + settings.LineSpacingMM
+	handler := testServer(t, []vocabulary.Entry{{ID: "a", Word: "Äpfel"}, {ID: "b", Word: "Haus"}}, settings)
+	for _, size := range []string{"normal", "wide", "extra_wide"} {
+		for _, show := range []bool{false, true} {
+			body := fmt.Sprintf(`{"ids":["a","b"],"mode":"grid","grid_size":%q,"show_words":%t,"seed":"42","reshuffle":false}`, size, show)
+			first := request(t, handler, "POST", "/api/preview", body, "application/json")
+			second := request(t, handler, "POST", "/api/preview", body, "application/json")
+			if first.Code != http.StatusOK || !bytes.HasPrefix(first.Body.Bytes(), []byte("%PDF-")) ||
+				first.Header().Get("X-Wortwiese-Seed") != "42" {
+				t.Fatalf("%s list=%t: %d %q", size, show, first.Code, first.Body.String())
+			}
+			if !bytes.Equal(first.Body.Bytes(), second.Body.Bytes()) {
+				t.Fatalf("%s list=%t: PDF must be reproducible", size, show)
+			}
 		}
 	}
 }

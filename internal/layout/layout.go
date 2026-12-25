@@ -41,6 +41,12 @@ type Line struct {
 
 type Page struct {
 	Lines []Line
+	Grid  *Grid
+}
+
+type Grid struct {
+	XMM, YMM, CellMM float64
+	Columns, Rows    int
 }
 
 type Document struct {

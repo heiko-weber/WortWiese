@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>WortWiese – Wortsuchblatt</title>
+  <title>WortWiese – Arbeitsblätter</title>
   <link rel="stylesheet" href="/static/css/app.css">
   <script src="/static/js/app.js" defer></script>
 </head>
@@ -11,7 +11,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/" aria-label="WortWiese Startseite"><span class="brand-icon" aria-hidden="true">✿</span> WortWiese</a>
-      <span class="topbar-label">WORTSUCHBLATT</span>
+      <span class="topbar-label">ARBEITSBLÄTTER</span>
     </div>
   </header>
   <main>
@@ -19,7 +19,7 @@
       <div>
         <p class="eyebrow">KLEINE WÖRTER, GROSSE ENTDECKUNGEN</p>
         <h1>Auf die Wörter, fertig, los!</h1>
-        <p>Wähle Wörter aus und erstelle ein Wortsuchblatt für deine Klasse.</p>
+        <p>Wähle Wörter aus und erstelle ein Arbeitsblatt für deine Klasse.</p>
       </div>
       <div class="intro-decoration" aria-hidden="true">a<span>b</span>c<span>✦</span></div>
     </div>
@@ -62,10 +62,15 @@
       </section>
       <section class="panel preview-panel" aria-labelledby="preview-title">
         <div class="panel-heading">
-          <div><p class="step">SCHRITT 02</p><h2 id="preview-title">Wortsuchblatt erstellen</h2></div>
+          <div><p class="step">SCHRITT 02</p><h2 id="preview-title">Arbeitsblatt erstellen</h2></div>
           <span class="page-badge">1 SEITE · A4</span>
         </div>
         <p class="description">Die ausgewählten Wörter werden zufällig angeordnet und zwischen Buchstaben versteckt.</p>
+        <fieldset class="letter-case">
+          <legend>Ausgabevariante</legend>
+          <label><input type="radio" name="mode" value="search" checked> Wortsuchblatt</label>
+          <label><input type="radio" name="mode" value="grid"> Wörtergitter</label>
+        </fieldset>
         <fieldset class="letter-case">
           <legend>Schreibweise der Suchwörter</legend>
           <label><input type="radio" name="word-case" value="original" checked> Wie in der Wortliste</label>
@@ -79,12 +84,25 @@
           <label><input type="radio" name="letter-case" value="upper"> GROSS</label>
           <label><input type="radio" name="letter-case" value="lower" checked> klein</label>
         </fieldset>
-        <fieldset class="letter-case">
+        <fieldset class="letter-case" id="spacing-options">
           <legend>Buchstabenabstand</legend>
           <label><input type="radio" name="letter-spacing" value="normal" checked> normal</label>
           <label><input type="radio" name="letter-spacing" value="wide"> weit</label>
           <label><input type="radio" name="letter-spacing" value="extra_wide"> extra weit</label>
         </fieldset>
+        <div id="grid-options" hidden>
+          <fieldset class="letter-case">
+            <legend>Kästchengröße</legend>
+            <label><input type="radio" name="grid-size" value="normal" checked> normal</label>
+            <label><input type="radio" name="grid-size" value="wide"> weit</label>
+            <label><input type="radio" name="grid-size" value="extra_wide"> extra weit</label>
+          </fieldset>
+          <fieldset class="letter-case">
+            <legend>Suchwörter</legend>
+            <label><input type="checkbox" id="show-words"> Suchwortliste auf dem Arbeitsblatt anzeigen</label>
+          </fieldset>
+          <p class="case-hint">Wörter stehen waagerecht von links nach rechts. Das Gitter nutzt die obere Hälfte der A4-Seite.</p>
+        </div>
         <div class="actions">
           <button type="button" class="primary-button" id="generate" disabled>Vorschau erstellen</button>
           <button type="button" class="download-button" id="download" hidden>PDF speichern …</button>
@@ -95,8 +113,8 @@
           <strong>Hier entsteht dein Arbeitsblatt</strong>
           <p>Wähle links Wörter aus und erstelle deine Vorschau.</p>
         </div>
-        <iframe id="preview" title="PDF-Vorschau des Wortsuchblatts" hidden></iframe>
-        <p class="preview-hint">Passt deine Auswahl nicht auf eine Seite? Wähle einfach weniger Wörter aus.</p>
+        <iframe id="preview" title="PDF-Vorschau des Arbeitsblatts" hidden></iframe>
+        <p class="preview-hint">Passt deine Auswahl nicht auf das Arbeitsblatt? Wähle einfach weniger Wörter aus.</p>
       </section>
     </div>
     <footer>Mit Freude lernen <span aria-hidden="true">✿</span> WortWiese</footer>
