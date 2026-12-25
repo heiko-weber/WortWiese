@@ -134,7 +134,7 @@ func TestPreviewPDFAndReshuffle(t *testing.T) {
 		if err := os.WriteFile(path, response.Body.Bytes(), 0600); err != nil {
 			t.Fatal(err)
 		}
-		text, err := exec.Command("pdftotext", "-raw", path, "-").CombinedOutput()
+		text, err := exec.Command("pdftotext", "-enc", "UTF-8", "-raw", path, "-").CombinedOutput()
 		if err != nil {
 			t.Fatalf("pdftotext: %v: %s", err, text)
 		}
@@ -206,7 +206,7 @@ func TestPreviewLetterCases(t *testing.T) {
 			if err := os.WriteFile(path, response.Body.Bytes(), 0600); err != nil {
 				t.Fatal(err)
 			}
-			text, err := exec.Command("pdftotext", "-raw", path, "-").CombinedOutput()
+			text, err := exec.Command("pdftotext", "-enc", "UTF-8", "-raw", path, "-").CombinedOutput()
 			if err != nil {
 				t.Fatalf("pdftotext: %v: %s", err, text)
 			}
@@ -254,7 +254,7 @@ func TestPreviewWordCases(t *testing.T) {
 			if err := os.WriteFile(path, response.Body.Bytes(), 0600); err != nil {
 				t.Fatal(err)
 			}
-			text, err := exec.Command("pdftotext", "-raw", path, "-").CombinedOutput()
+			text, err := exec.Command("pdftotext", "-enc", "UTF-8", "-raw", path, "-").CombinedOutput()
 			if err != nil {
 				t.Fatalf("pdftotext: %v: %s", err, text)
 			}

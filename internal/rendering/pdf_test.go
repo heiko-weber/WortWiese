@@ -105,7 +105,7 @@ func TestPDFEmbeddedFontAndUnicode(t *testing.T) {
 		if !foundFont {
 			t.Fatalf("expected embedded Playwrite font: %s", fonts)
 		}
-		text := run("pdftotext", "-raw", path, "-")
+		text := run("pdftotext", "-enc", "UTF-8", "-raw", path, "-")
 		last := -1
 		for _, word := range []string{"Name", "Äpfel", "über", "Straße", "Öl", "Übung", "die Größe", "ä ö ü Ä Ö Ü ß"} {
 			index := strings.Index(text, word)
@@ -120,6 +120,13 @@ func TestPDFEmbeddedFontAndUnicode(t *testing.T) {
 func TestPDFLetterSpacing(t *testing.T) {
 	if _, err := exec.LookPath("pdftotext"); err != nil {
 		t.Skip("pdftotext not installed")
+	}
+	help, helpErr := exec.Command("pdftotext", "-h").CombinedOutput()
+	if helpErr != nil && len(help) == 0 {
+		t.Fatalf("pdftotext help: %v", helpErr)
+	}
+	if !strings.Contains(string(help), "-bbox") {
+		t.Skip("pdftotext does not support -bbox")
 	}
 	data := testFont(t)
 	font, err := layout.ParseFont(data)
@@ -245,7 +252,7 @@ func TestPDFMultipleLandscapePages(t *testing.T) {
 				if err := os.WriteFile(path, result, 0600); err != nil {
 					t.Fatal(err)
 				}
-				output, err := exec.Command("pdftotext", "-raw", path, "-").CombinedOutput()
+				output, err := exec.Command("pdftotext", "-enc", "UTF-8", "-raw", path, "-").CombinedOutput()
 				if err != nil {
 					t.Fatalf("pdftotext: %v: %s", err, output)
 				}
@@ -304,7 +311,7 @@ func TestPDFContainsOnlySelectedWordsInGeneratedOrder(t *testing.T) {
 	if err := os.WriteFile(path, result, 0600); err != nil {
 		t.Fatal(err)
 	}
-	output, err := exec.Command("pdftotext", "-raw", path, "-").CombinedOutput()
+	output, err := exec.Command("pdftotext", "-enc", "UTF-8", "-raw", path, "-").CombinedOutput()
 	if err != nil {
 		t.Fatalf("pdftotext: %v: %s", err, output)
 	}
@@ -359,7 +366,7 @@ func TestSearchPDFContainsGeneratedFillers(t *testing.T) {
 	if err := os.WriteFile(path, result, 0600); err != nil {
 		t.Fatal(err)
 	}
-	output, err := exec.Command("pdftotext", "-raw", path, "-").CombinedOutput()
+	output, err := exec.Command("pdftotext", "-enc", "UTF-8", "-raw", path, "-").CombinedOutput()
 	if err != nil {
 		t.Fatalf("pdftotext: %v: %s", err, output)
 	}
