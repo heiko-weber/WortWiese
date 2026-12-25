@@ -1,8 +1,9 @@
 # WortWiese
 
-WortWiese ist eine lokale Go-Anwendung für druckfertige Grundschul-Übungsblätter.
+WortWiese ist eine lokale Go-Anwendung für druckfertige Grundschul-Übungsblätter:
+Wortsuchblätter und Wörtergitter.
 
-![WortWiese-Oberfläche mit Wortauswahl und PDF-Vorschau](assets/oberflaeche.png)
+![WortWiese-Oberfläche mit Wortauswahl und Wörtergitter in der PDF-Vorschau](assets/oberflaeche.png)
 
 ## Fertige Version
 
@@ -25,7 +26,7 @@ go run ./cmd/wortwiese -config configs/default.yaml
 Die Anwendung bindet auf `127.0.0.1` und den in der Konfiguration angegebenen
 Port. Die beim Start ausgegebene Adresse im Browser öffnen.
 
-## Wortsuchblatt erstellen
+## Arbeitsblatt erstellen
 
 Wortlisten liegen lokal im Benutzerdatenordner unter `WortWiese/Wortlisten`
 (unter Linux normalerweise `~/.local/share/WortWiese/Wortlisten`). Weitere
@@ -47,6 +48,8 @@ sie bei erneutem Klick wieder. Sie gelten auch bei aktiver Suche für die gesamt
 Liste. Das Suchfeld filtert nur die Anzeige; die Auswahl bleibt erhalten.
 Die Wortauswahl ist nach Buchstabenanzahl und innerhalb gleicher Länge
 alphabetisch sortiert.
+In Schritt 2 die Ausgabevariante „Wortsuchblatt“ oder „Wörtergitter“ wählen.
+Für beide Varianten kann eine Suchwortliste auf dem Arbeitsblatt angezeigt werden.
 „Vorschau erstellen“
 mischt die ausgewählten Wörter und erzeugt ein einseitiges PDF. „Neu mischen“
 erstellt eine neue Fassung. „PDF speichern …“ öffnet einen Dateidialog und
@@ -81,7 +84,7 @@ werden. Beim Speichern öffnet sich ein Dateidialog für Speicherort und Namen
 einer CSV-Datei. Die ursprüngliche Datei wird nur überschrieben, wenn sie im
 Dialog als Ziel ausgewählt wird. Die gespeicherte Datei ist anschließend aktiv;
 ihre Einträge werden alphabetisch sortiert.
-um sie später wieder zu öffnen, „Datei öffnen …“ verwenden oder sie im
+Um sie später wieder zu öffnen, „Datei öffnen …“ verwenden oder sie im
 Wortlisten-Ordner ablegen. Die Dialoge benötigen einen Browser mit File System
 Access API, etwa Chrome oder Edge, und die lokale Adresse `localhost` oder
 `127.0.0.1`. Die CSV enthält die Spalten `id`, `word` und `kind`; Metadaten der
