@@ -178,7 +178,7 @@ function invalidatePreview(resetSeed = true) {
   pdfURL = null;
   pdfBlob = null;
   if (resetSeed) seed = null;
-  preview.removeAttribute("src");
+  preview.replaceChildren();
   preview.hidden = true;
   previewEmpty.hidden = false;
   download.hidden = true;
@@ -268,6 +268,26 @@ document.querySelectorAll('input[name="letter-case"], input[name="word-case"], i
   });
 });
 
+async function renderPreview(pdf) {
+  const pdfjs = await import("/static/js/vendor/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = "/static/js/vendor/pdf.worker.min.mjs";
+  const task = pdfjs.getDocument({data: await pdf.arrayBuffer(), isEvalSupported: false});
+  try {
+    const pdfDocument = await task.promise;
+    const page = await pdfDocument.getPage(1);
+    const viewport = page.getViewport({scale: 1.5});
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Die PDF-Vorschau wird von diesem Browser nicht unterstützt.");
+    await page.render({canvasContext: context, viewport}).promise;
+    return canvas;
+  } finally {
+    await task.destroy();
+  }
+}
+
 generate.addEventListener("click", async () => {
   if (selected.size === 0) {
     feedback.textContent = "Bitte mindestens ein Wort auswählen.";
@@ -302,12 +322,21 @@ generate.addEventListener("click", async () => {
     seed = newSeed;
     pdfBlob = pdf;
     pdfURL = URL.createObjectURL(pdf);
-    preview.src = pdfURL;
-    preview.hidden = false;
-    previewEmpty.hidden = true;
     download.hidden = false;
     generate.textContent = "Neu mischen";
-    feedback.textContent = "Dein Arbeitsblatt ist fertig.";
+    feedback.textContent = "Dein Arbeitsblatt ist fertig. Die Vorschau wird geladen …";
+    try {
+      const canvas = await renderPreview(pdf);
+      if (request !== controller) return;
+      preview.replaceChildren(canvas);
+      preview.hidden = false;
+      previewEmpty.hidden = true;
+      feedback.textContent = "Dein Arbeitsblatt ist fertig.";
+    } catch (error) {
+      if (request !== controller) return;
+      console.error("PDF-Vorschau darstellen:", error);
+      feedback.textContent = "Die Vorschau konnte nicht angezeigt werden. Das PDF kann trotzdem gespeichert werden.";
+    }
   } catch (error) {
     if (error.name !== "AbortError" && request === controller) {
       feedback.textContent = error.message || "Die Vorschau konnte nicht erstellt werden.";
@@ -322,16 +351,24 @@ generate.addEventListener("click", async () => {
 
 download.addEventListener("click", async () => {
   if (!pdfBlob) return;
+  const filename = document.querySelector('input[name="mode"]:checked').value === "grid"
+    ? "wortwiese-woertergitter.pdf" : "wortwiese-wortsuchblatt.pdf";
   if (typeof window.showSaveFilePicker !== "function") {
-    feedback.textContent = "Dieser Browser unterstützt den Speicherdialog nicht. Bitte Chrome oder Edge verwenden.";
+    const link = document.createElement("a");
+    link.href = pdfURL;
+    link.download = filename;
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    feedback.textContent = "Der Browser übernimmt den PDF-Download.";
     return;
   }
   const pdf = pdfBlob;
   download.disabled = true;
   try {
     const handle = await window.showSaveFilePicker({
-      suggestedName: document.querySelector('input[name="mode"]:checked').value === "grid"
-        ? "wortwiese-woertergitter.pdf" : "wortwiese-wortsuchblatt.pdf",
+      suggestedName: filename,
       types: [{description: "PDF-Dokument", accept: {"application/pdf": [".pdf"]}}],
       excludeAcceptAllOption: true,
     });

@@ -21,6 +21,12 @@ jobs:
           go-version-file: go.mod
       - run: go test ./...
       - run: go vet ./...
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
+        with:
+          node-version: "22"
+      - run: npm test
+        if: runner.os == 'Linux'
 
   package:
     needs: test

@@ -34,7 +34,9 @@ ausführen:
 docker compose up -d
 ```
 
-Danach `http://localhost:8181` im Browser öffnen. Zum Beenden:
+Danach `http://localhost:8181` im Browser öffnen; von einem anderen Rechner
+aus `http://SERVER-IP:8181` verwenden. Gegebenenfalls muss der Port in der
+Firewall freigegeben werden. Zum Beenden:
 
 ```sh
 docker compose down
@@ -77,11 +79,15 @@ docker run --detach --name wortwiese \
 ```
 
 Der Container bindet intern an `0.0.0.0`, damit Docker den Webserver erreichen
-kann. Der veröffentlichte Port ist standardmäßig trotzdem nur auf dem lokalen
-Rechner unter `127.0.0.1` erreichbar. WortWiese hat keine Anmeldung; den Port
-nicht ungeschützt im Internet oder in einem nicht vertrauenswürdigen Netzwerk
-veröffentlichen. Beim lokalen Start außerhalb von Docker bleibt die Bind-Adresse
-standardmäßig `127.0.0.1`; mit `-listen-host` kann sie bewusst geändert werden.
+kann. Compose veröffentlicht Port 8181 auf allen Host-Adressen. WortWiese hat
+keine Anmeldung; den Zugriff auf vertrauenswürdige Rechner beschränken und den
+Port nicht ungeschützt im Internet veröffentlichen. Für ausschließlich lokalen
+Zugriff in `compose.yaml` stattdessen `"127.0.0.1:8181:8181"` verwenden. Das
+obige `docker run`-Beispiel ist ebenfalls auf lokalen Zugriff beschränkt.
+Dateidialoge können beim entfernten Zugriff über HTTP eingeschränkt sein; ein
+SSH-Tunnel auf `localhost` ermöglicht die lokale Nutzung im entfernten Browser.
+Beim Start außerhalb von Docker bleibt die Bind-Adresse standardmäßig
+`127.0.0.1`; mit `-listen-host` kann sie bewusst geändert werden.
 
 ## Start aus dem Quellcode
 
@@ -118,8 +124,10 @@ In Schritt 2 die Ausgabevariante „Wortsuchblatt“ oder „Wörtergitter“ w�
 Für beide Varianten kann eine Suchwortliste auf dem Arbeitsblatt angezeigt werden.
 „Vorschau erstellen“
 mischt die ausgewählten Wörter und erzeugt ein einseitiges PDF. „Neu mischen“
-erstellt eine neue Fassung. „PDF speichern …“ öffnet einen Dateidialog und
-speichert genau das angezeigte PDF.
+erstellt eine neue Fassung. „PDF speichern …“ öffnet, je nach Browser, einen
+Dateidialog oder startet einen Download. Gespeichert wird genau das angezeigte
+PDF. Die PDF-Vorschau und der Download funktionieren auch ohne
+File System Access API, etwa auf Android oder bei Zugriff über HTTP.
 Wird die Auswahl geändert, muss die Vorschau neu erstellt werden. Passen die
 Wörter nicht auf eine Seite, weniger Wörter auswählen und erneut versuchen.
 Nach dem Namens- und Datumsfeld bleibt eine Zeile frei.
@@ -209,11 +217,21 @@ Grundschrift mitgeliefert; Einzelheiten stehen in `assets/fonts/README.md`.
 Ein realer Testdruck steht noch aus.
 Für die PDF-Erzeugung wird `github.com/signintech/gopdf` (MIT) verwendet;
 derzeit unterstützt der Renderer TrueType-Schriftdateien.
+Die PDF-Vorschau verwendet das lokal mitgelieferte PDF.js (Apache-2.0).
+Zum Aktualisieren der eingebundenen PDF.js-Dateien werden Node.js und npm
+benötigt: `npm ci --omit=optional --ignore-scripts` und anschließend
+`npm run vendor:pdfjs`. Für den normalen Build sind sie nicht erforderlich.
 
 ## Tests
 
 ```sh
 go test ./...
+```
+
+Für die JavaScript-Tests wird zusätzlich Node.js benötigt:
+
+```sh
+npm test
 ```
 
 ## Releases erstellen

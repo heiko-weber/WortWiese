@@ -72,7 +72,8 @@ button:disabled { opacity: .48; cursor: not-allowed; }
 .preview-empty p { max-width: 260px; color: #849188; font-size: 13px; line-height: 1.5; }
 .paper-icon { display: flex; flex-direction: column; gap: 3px; justify-content: center; align-items: center; width: 78px; height: 96px; margin-bottom: 20px; background: white; border: 1px solid #e3ebe0; box-shadow: 0 5px 15px #476a4714; transform: rotate(-5deg); color: #a5bba0; border-radius: 3px; font-size: 13px; letter-spacing: 3px; }
 .paper-icon span:nth-child(2) { color: #638e5e; font-weight: 700; }
-#preview { width: 100%; height: 570px; border: 1px solid #e1e9de; border-radius: 10px; }
+#preview { width: 100%; border: 1px solid #e1e9de; border-radius: 10px; overflow: hidden; }
+#preview canvas { display: block; width: 100%; height: auto; }
 .preview-hint { color: #8b998c; font-size: 12px; margin: 13px 0 0; }
 footer { text-align: center; padding: 26px 0; color: #a2aea1; font-size: 12px; }
 footer span { color: #a8c59d; }
@@ -95,7 +96,6 @@ footer span { color: #a8c59d; }
   .intro-decoration { display: none; }
   .panel { padding: 20px; }
   .word-list { max-height: 300px; }
-  #preview { height: 500px; }
 }
 @media (max-width: 400px) {
   .topbar-label { display: none; }
