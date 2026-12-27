@@ -52,7 +52,7 @@ func TestVocabularyAndAssets(t *testing.T) {
 		len(got) != 1 || got[0] != entries[0] {
 		t.Fatalf("unexpected vocabulary response: %d %q", response.Code, response.Body.String())
 	}
-	for _, path := range []string{"/", "/static/css/app.css", "/static/js/app.js", "/static/js/vendor/pdf.min.mjs", "/static/js/vendor/pdf.worker.min.mjs"} {
+	for _, path := range []string{"/", "/static/css/app.css", "/static/js/app.js", "/static/js/cards.js", "/static/js/vendor/pdf.min.mjs", "/static/js/vendor/pdf.worker.min.mjs"} {
 		response = request(t, handler, "GET", path, "", "")
 		if response.Code != http.StatusOK || response.Body.Len() == 0 {
 			t.Errorf("%s: %d %q", path, response.Code, response.Body.String())

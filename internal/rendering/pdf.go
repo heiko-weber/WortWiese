@@ -24,24 +24,9 @@ func PDF(doc layout.Document, fontData []byte) ([]byte, error) {
 	if !finite(spacingPt) || math.Abs(spacingPt*1000-math.Round(spacingPt*1000)) > 1e-8 {
 		return nil, fmt.Errorf("ungültiger PDF-Buchstabenabstand")
 	}
-	metrics, err := layout.ParseFont(fontData)
+	pdf, metrics, fontName, missingGlyph, err := newPDF(doc.WidthMM, doc.HeightMM, fontData)
 	if err != nil {
 		return nil, err
-	}
-	fontName, err := metrics.PostScriptName()
-	if err != nil {
-		return nil, err
-	}
-
-	var pdf gopdf.GoPdf
-	pdf.Start(gopdf.Config{Unit: gopdf.UnitMM, PageSize: gopdf.Rect{W: doc.WidthMM, H: doc.HeightMM}})
-	var missingGlyph rune
-	options := gopdf.TtfOption{
-		OnGlyphNotFound:           func(r rune) { missingGlyph = r },
-		OnGlyphNotFoundSubstitute: func(rune) rune { return ' ' },
-	}
-	if err := pdf.AddTTFFontDataWithOption(fontName, fontData, options); err != nil {
-		return nil, fmt.Errorf("PDF-Schrift einbetten: %w", err)
 	}
 	if err := pdf.SetFont(fontName, "", doc.FontSizePt); err != nil {
 		return nil, fmt.Errorf("PDF-Schrift setzen: %w", err)
@@ -52,7 +37,7 @@ func PDF(doc layout.Document, fontData []byte) ([]byte, error) {
 		}
 		pdf.AddPage()
 		if doc.Header != nil {
-			if err := drawWord(&pdf, doc, *doc.Header, metrics, &missingGlyph, 0); err != nil {
+			if err := drawWord(pdf, doc, *doc.Header, metrics, missingGlyph, 0); err != nil {
 				return nil, fmt.Errorf("Kopfzeile auf Seite %d: %w", pageIndex+1, err)
 			}
 		}
@@ -82,7 +67,7 @@ func PDF(doc layout.Document, fontData []byte) ([]byte, error) {
 				pdf.Line(doc.MarginMM+0.05, y, doc.WidthMM-doc.MarginMM-0.05, y)
 			}
 			for _, word := range line.Words {
-				if err := drawWord(&pdf, doc, word, metrics, &missingGlyph, doc.LetterSpacingMM); err != nil {
+				if err := drawWord(pdf, doc, word, metrics, missingGlyph, doc.LetterSpacingMM); err != nil {
 					return nil, fmt.Errorf("Wort %q auf Seite %d: %w", word.Text, pageIndex+1, err)
 				}
 			}
@@ -93,6 +78,28 @@ func PDF(doc layout.Document, fontData []byte) ([]byte, error) {
 		return nil, fmt.Errorf("PDF erstellen: %w", err)
 	}
 	return result, nil
+}
+
+func newPDF(width, height float64, fontData []byte) (*gopdf.GoPdf, *layout.FontMetrics, string, *rune, error) {
+	metrics, err := layout.ParseFont(fontData)
+	if err != nil {
+		return nil, nil, "", nil, err
+	}
+	fontName, err := metrics.PostScriptName()
+	if err != nil {
+		return nil, nil, "", nil, err
+	}
+	pdf := &gopdf.GoPdf{}
+	pdf.Start(gopdf.Config{Unit: gopdf.UnitMM, PageSize: gopdf.Rect{W: width, H: height}})
+	missingGlyph := new(rune)
+	options := gopdf.TtfOption{
+		OnGlyphNotFound:           func(r rune) { *missingGlyph = r },
+		OnGlyphNotFoundSubstitute: func(rune) rune { return ' ' },
+	}
+	if err := pdf.AddTTFFontDataWithOption(fontName, fontData, options); err != nil {
+		return nil, nil, "", nil, fmt.Errorf("PDF-Schrift einbetten: %w", err)
+	}
+	return pdf, metrics, fontName, missingGlyph, nil
 }
 
 func drawWord(pdf *gopdf.GoPdf, doc layout.Document, word layout.Word, font *layout.FontMetrics, missingGlyph *rune, spacingMM float64) error {

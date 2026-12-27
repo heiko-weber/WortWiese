@@ -2,7 +2,7 @@
   "name": "wortwiese",
   "private": true,
   "scripts": {
-    "test": "node --test web/static/js/app.test.cjs",
+    "test": "node --test web/static/js/app.test.cjs web/static/js/cards.test.cjs",
     "vendor:pdfjs": "mkdir -p web/static/js/vendor && cp node_modules/pdfjs-dist/legacy/build/pdf.min.mjs node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs web/static/js/vendor/ && cp node_modules/pdfjs-dist/LICENSE assets/licenses/pdfjs-LICENSE"
   },
   "dependencies": {

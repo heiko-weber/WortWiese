@@ -60,6 +60,7 @@ func New(entries []vocabulary.Entry, fontData []byte, settings layout.Settings, 
 	})
 	mux.HandleFunc("GET /api/vocabulary", s.vocabulary)
 	mux.HandleFunc("POST /api/preview", s.preview)
+	mux.HandleFunc("POST /api/cards/preview", s.cardPreview)
 	if editor != nil {
 		mux.HandleFunc("GET /api/vocabulary/editor", s.editVocabulary)
 		mux.HandleFunc("PUT /api/vocabulary/editor", s.saveVocabulary)

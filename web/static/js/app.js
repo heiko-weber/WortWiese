@@ -349,30 +349,25 @@ generate.addEventListener("click", async () => {
   }
 });
 
-download.addEventListener("click", async () => {
-  if (!pdfBlob) return;
-  const filename = document.querySelector('input[name="mode"]:checked').value === "grid"
-    ? "wortwiese-woertergitter.pdf" : "wortwiese-wortsuchblatt.pdf";
+async function savePDF(pdf, url, filename, message, isCurrent) {
   if (typeof window.showSaveFilePicker !== "function") {
     const link = document.createElement("a");
-    link.href = pdfURL;
+    link.href = url;
     link.download = filename;
     link.hidden = true;
     document.body.append(link);
     link.click();
     link.remove();
-    feedback.textContent = "Der Browser übernimmt den PDF-Download.";
+    message.textContent = "Der Browser übernimmt den PDF-Download.";
     return;
   }
-  const pdf = pdfBlob;
-  download.disabled = true;
   try {
     const handle = await window.showSaveFilePicker({
       suggestedName: filename,
       types: [{description: "PDF-Dokument", accept: {"application/pdf": [".pdf"]}}],
       excludeAcceptAllOption: true,
     });
-    if (pdfBlob !== pdf) throw new Error("Die Vorschau wurde geändert. Bitte das aktuelle Arbeitsblatt speichern.");
+    if (!isCurrent()) throw new Error("Die Vorschau wurde geändert. Bitte das aktuelle PDF speichern.");
     const writable = await handle.createWritable();
     try {
       await writable.write(pdf);
@@ -385,11 +380,22 @@ download.addEventListener("click", async () => {
       }
       throw error;
     }
-    feedback.textContent = `Arbeitsblatt in ${handle.name} gespeichert.`;
+    message.textContent = `PDF in ${handle.name} gespeichert.`;
   } catch (error) {
-    feedback.textContent = error.name === "AbortError"
+    message.textContent = error.name === "AbortError"
       ? "Speichern abgebrochen."
-      : error.message || "Das Arbeitsblatt konnte nicht gespeichert werden.";
+      : error.message || "Das PDF konnte nicht gespeichert werden.";
+  }
+}
+
+download.addEventListener("click", async () => {
+  if (!pdfBlob) return;
+  const filename = document.querySelector('input[name="mode"]:checked').value === "grid"
+    ? "wortwiese-woertergitter.pdf" : "wortwiese-wortsuchblatt.pdf";
+  const pdf = pdfBlob;
+  download.disabled = true;
+  try {
+    await savePDF(pdf, pdfURL, filename, feedback, () => pdfBlob === pdf);
   } finally {
     download.disabled = false;
   }

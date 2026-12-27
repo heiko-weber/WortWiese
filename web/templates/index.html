@@ -6,6 +6,7 @@
   <title>WortWiese – Arbeitsblätter</title>
   <link rel="stylesheet" href="/static/css/app.css">
   <script src="/static/js/app.js" defer></script>
+  <script src="/static/js/cards.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -23,6 +24,11 @@
       </div>
       <div class="intro-decoration" aria-hidden="true">a<span>b</span>c<span>✦</span></div>
     </div>
+    <div class="tabs" role="tablist" aria-label="Arbeitsblattart">
+      <button type="button" role="tab" id="worksheets-tab" aria-controls="worksheets-panel" aria-selected="true">Arbeitsblätter</button>
+      <button type="button" role="tab" id="cards-tab" aria-controls="cards-panel" aria-selected="false" tabindex="-1">Wortkarten</button>
+    </div>
+    <div id="worksheets-panel" role="tabpanel" aria-labelledby="worksheets-tab" tabindex="0">
     <div class="workspace">
       <section class="panel selection-panel" aria-labelledby="selection-title">
         <div class="panel-heading">
@@ -117,6 +123,54 @@
         <p class="preview-hint">Passt deine Auswahl nicht auf das Arbeitsblatt? Wähle einfach weniger Wörter aus.</p>
       </section>
     </div>
+    </div>
+    <section id="cards-panel" role="tabpanel" aria-labelledby="cards-tab" tabindex="0" hidden>
+      <form id="cards-form" class="workspace">
+        <div class="panel">
+          <div class="panel-heading">
+            <div><p class="step">SCHRITT 01</p><h2>Wortkarten vorbereiten</h2></div>
+            <span class="page-badge">1 SEITE · A4</span>
+          </div>
+          <p class="description">Gib Wörter unabhängig von der Wortauswahl ein oder lade eine CSV-Datei.</p>
+          <fieldset class="letter-case">
+            <legend>Wörter eingeben</legend>
+            <label><input type="radio" name="cards-source" value="text" checked> Texteingabe</label>
+            <label><input type="radio" name="cards-source" value="csv"> CSV-Datei</label>
+          </fieldset>
+          <div id="cards-text-input">
+            <label class="search-label" for="cards-words">Ein Wort oder Ausdruck pro Zeile</label>
+            <textarea id="cards-words" rows="9" placeholder="Haus&#10;Baum&#10;Katze"></textarea>
+          </div>
+          <div id="cards-csv-input" hidden>
+            <label class="search-label" for="cards-file">CSV-Datei auswählen</label>
+            <input id="cards-file" type="file" accept=".csv,text/csv">
+            <p class="case-hint cards-file-hint">Das erste Feld jeder Zeile wird verwendet; eine Kopfzeile wird mitgedruckt.</p>
+          </div>
+          <fieldset class="cards-settings">
+            <legend>Layout und Schrift</legend>
+            <label>Spalten <input id="cards-columns" type="number" min="1" max="30" step="1" value="4" required></label>
+            <label>Zeilen <input id="cards-rows" type="number" min="1" max="30" step="1" value="7" required></label>
+            <label>Schriftgröße (pt) <input id="cards-font-size" type="number" min="1" max="100" step="0.001" value="14" required></label>
+            <label>Mindestschriftgröße (pt) <input id="cards-min-font-size" type="number" min="1" max="100" step="0.001" value="8" required></label>
+            <label>Seitenrand (mm) <input id="cards-margin" type="number" min="0" max="104" step="0.001" value="5" required></label>
+            <label>Linienstärke (mm) <input id="cards-line-width" type="number" min="0.001" max="10" step="0.001" value="0.4" required></label>
+          </fieldset>
+          <p class="filter-note">Alle Karten liegen auf einer Seite. Die Reihenfolge und doppelte Wörter bleiben erhalten; zu lange Wörter werden verkleinert.</p>
+          <button type="submit" class="primary-button" id="cards-generate">Vorschau erstellen</button>
+        </div>
+        <div class="panel preview-panel">
+          <div class="panel-heading"><h2>Wortkarten-Vorschau</h2></div>
+          <p class="description">Die Linien dienen als Schneidelinien.</p>
+          <button type="button" class="download-button" id="cards-download" hidden>PDF speichern …</button>
+          <p id="cards-feedback" class="feedback" role="status" aria-live="polite"></p>
+          <div id="cards-preview-empty" class="preview-empty">
+            <strong>Hier entstehen deine Wortkarten</strong>
+            <p>Gib Wörter ein oder wähle eine CSV-Datei und erstelle deine Vorschau.</p>
+          </div>
+          <div id="cards-preview" role="img" aria-label="PDF-Vorschau der Wortkarten" hidden></div>
+        </div>
+      </form>
+    </section>
     <footer>Mit Freude lernen <span aria-hidden="true">✿</span> WortWiese</footer>
   </main>
   <dialog id="vocabulary-editor" aria-labelledby="editor-title">

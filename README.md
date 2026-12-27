@@ -1,7 +1,7 @@
 # WortWiese
 
-WortWiese ist eine lokale Go-Anwendung für druckfertige Grundschul-Übungsblätter:
-Wortsuchblätter und Wörtergitter.
+WortWiese ist eine lokale Go-Anwendung für druckfertige Grundschul-Materialien:
+Wortsuchblätter, Wörtergitter und Wortkarten.
 
 ![WortWiese-Oberfläche mit Wortauswahl und Wörtergitter in der PDF-Vorschau](assets/oberflaeche.png)
 
@@ -97,6 +97,25 @@ go run ./cmd/wortwiese -config configs/default.yaml
 
 Die Anwendung bindet auf `127.0.0.1` und den in der Konfiguration angegebenen
 Port. Die beim Start ausgegebene Adresse im Browser öffnen.
+
+## Wortkarten erstellen
+
+Im Tab „Wortkarten“ Wörter oder Ausdrücke unabhängig von der Wortauswahl für
+Arbeitsblätter eingeben: ein Eintrag pro Zeile. Alternativ eine UTF-8-CSV-Datei
+auswählen. Dabei wird das erste Feld jeder Zeile verwendet; zusätzliche Felder
+werden ignoriert. Leere Einträge werden übersprungen, eine Kopfzeile wird nicht
+erkannt. Reihenfolge und doppelte Einträge bleiben erhalten.
+
+Spalten, Zeilen, Schriftgröße, Mindestschriftgröße, Seitenrand und Linienstärke
+sind einstellbar. Standardmäßig entstehen 4 × 7 Karten auf einer A4-Seite mit
+5 mm Rand. Die konfigurierte WortWiese-Schrift wird verwendet. Zu breite Wörter
+werden bis zur Mindestschriftgröße verkleinert; passen sie dann nicht oder gibt
+es mehr Wörter als Karten, zeigt die Anwendung einen Fehler. Die PDF-Vorschau
+und „PDF speichern …“ verwenden dieselbe Datei. Das Raster dient als
+Schneidelinie; bei Rand 0 kann die Außenlinie abgeschnitten werden.
+
+Die Funktion basiert auf [wortkarten](https://github.com/heiko-weber/wortkarten)
+(GPL-3.0, Stand `7165963815b3822306123da44ac57ddb6381bc36`).
 
 ## Arbeitsblatt erstellen
 
