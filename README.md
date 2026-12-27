@@ -17,6 +17,62 @@ eigene und bearbeitete Wortlisten liegen im Benutzerdatenordner.
 Die Programme sind nicht digital signiert; Windows kann deshalb eine Warnung anzeigen.
 Lizenzhinweise lassen sich im Terminal mit `DATEINAME -licenses` anzeigen.
 
+## Docker
+
+Docker-Images werden zusammen mit den getaggten Releases nach
+[GitHub Container Registry](https://github.com/heiko-weber/WortWiese/pkgs/container/wortwiese)
+veröffentlicht. Die Images unterstützen Linux auf amd64 und arm64. Docker Engine
+mit dem Compose-Plugin wird benötigt. GitHub legt neue Pakete zunächst eventuell
+privat an. Damit der unten gezeigte Abruf ohne Anmeldung funktioniert, das Paket
+nach dem ersten Release in den Paketeinstellungen auf „Public“ stellen.
+
+Zum lokalen Bauen und Starten im Verzeichnis mit `compose.yaml`:
+
+```sh
+docker compose up --build -d
+```
+
+Danach `http://localhost:8181` im Browser öffnen. Zum Beenden:
+
+```sh
+docker compose down
+```
+
+Die Wortlisten bleiben im benannten Volume `wortwiese-data` auch nach dem
+Beenden oder Aktualisieren des Containers erhalten. `docker compose down -v`
+löscht dieses Volume und damit die darin gespeicherten Wortlisten. Für eine
+Sicherung lässt sich das Volume in einen lokalen Ordner kopieren:
+
+```sh
+mkdir -p wortwiese-sicherung
+docker compose cp wortwiese:/data/. wortwiese-sicherung/
+```
+
+Zum Verwenden des veröffentlichten Images statt eines lokalen Builds:
+
+```sh
+WORTWIESE_IMAGE=ghcr.io/heiko-weber/wortwiese:latest docker compose pull
+WORTWIESE_IMAGE=ghcr.io/heiko-weber/wortwiese:latest docker compose up -d --no-build
+```
+
+Alternativ lässt sich das Image direkt starten; der Docker-Datenordner wird
+dabei ebenfalls dauerhaft in einem benannten Volume gespeichert:
+
+```sh
+docker run --detach --name wortwiese \
+  --publish 127.0.0.1:8181:8181 \
+  --volume wortwiese-data:/data \
+  ghcr.io/heiko-weber/wortwiese:latest \
+  -listen-host 0.0.0.0 -data-dir /data
+```
+
+Der Container bindet intern an `0.0.0.0`, damit Docker den Webserver erreichen
+kann. Der veröffentlichte Port ist standardmäßig trotzdem nur auf dem lokalen
+Rechner unter `127.0.0.1` erreichbar. WortWiese hat keine Anmeldung; den Port
+nicht ungeschützt im Internet oder in einem nicht vertrauenswürdigen Netzwerk
+veröffentlichen. Beim lokalen Start außerhalb von Docker bleibt die Bind-Adresse
+standardmäßig `127.0.0.1`; mit `-listen-host` kann sie bewusst geändert werden.
+
 ## Start aus dem Quellcode
 
 ```sh

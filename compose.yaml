@@ -1,0 +1,12 @@
+services:
+  wortwiese:
+    image: ${WORTWIESE_IMAGE:-wortwiese:local}
+    build: .
+    ports:
+      - "127.0.0.1:8181:8181"
+    volumes:
+      - wortwiese-data:/data
+    restart: unless-stopped
+
+volumes:
+  wortwiese-data:

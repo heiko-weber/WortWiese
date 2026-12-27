@@ -97,8 +97,63 @@ jobs:
             if (-not $process.HasExited) { Stop-Process -Id $process.Id }
           }
 
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t wortwiese:smoke .
+      - name: Start Docker image
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/docker-data"
+          chmod 0777 "$RUNNER_TEMP/docker-data"
+          docker run --detach --name wortwiese-smoke \
+            --publish 127.0.0.1:18181:8181 \
+            --volume "$RUNNER_TEMP/docker-data:/data" \
+            wortwiese:smoke
+          trap 'docker rm --force wortwiese-smoke >/dev/null 2>&1 || true' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18181/api/vocabulary > "$RUNNER_TEMP/docker-vocabulary.json"; then
+              ready=true
+              break
+            fi
+            if [ "$(docker inspect --format='{{.State.Running}}' wortwiese-smoke)" != true ]; then break; fi
+            sleep 1
+          done
+          if [ "$ready" != true ] || ! grep -q '"word"' "$RUNNER_TEMP/docker-vocabulary.json"; then
+            docker logs wortwiese-smoke
+            exit 1
+          fi
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: metadata
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/wortwiese
+          tags: |
+            type=ref,event=tag
+            type=raw,value=latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+
   publish:
-    needs: [package, windows-smoke]
+    needs: [package, windows-smoke, docker]
     runs-on: ubuntu-latest
     permissions:
       contents: write

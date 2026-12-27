@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -22,6 +23,7 @@ const defaultConfig = "configs/default.yaml"
 func main() {
 	configFile := flag.String("config", defaultConfig, "path to the configuration file")
 	dataDir := flag.String("data-dir", "", "Wortlisten-Ordner (Standard: lokaler Benutzerdatenordner)")
+	listenHost := flag.String("listen-host", "127.0.0.1", "HTTP-Bind-Adresse (Standard: 127.0.0.1)")
 	licenses := flag.Bool("licenses", false, "Lizenzhinweise anzeigen")
 	flag.Parse()
 
@@ -126,7 +128,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	addr := "127.0.0.1:" + cfg.Application.Port
+	addr := net.JoinHostPort(*listenHost, cfg.Application.Port)
 	log.Printf("WortWiese listening at http://%s", addr)
 	if err := http.ListenAndServe(addr, handler); err != nil && err != os.ErrClosed {
 		log.Fatal(err)
