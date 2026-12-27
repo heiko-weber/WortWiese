@@ -1,4 +1,5 @@
 {
+  "name": "wortwiese",
   "private": true,
   "scripts": {
     "test": "node --test web/static/js/app.test.cjs",
