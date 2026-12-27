@@ -1,7 +1,6 @@
 services:
   wortwiese:
-    image: ${WORTWIESE_IMAGE:-wortwiese:local}
-    build: .
+    image: ${WORTWIESE_IMAGE:-ghcr.io/heiko-weber/wortwiese:latest}
     ports:
       - "127.0.0.1:8181:8181"
     volumes:

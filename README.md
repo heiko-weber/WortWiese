@@ -26,10 +26,12 @@ mit dem Compose-Plugin wird benötigt. GitHub legt neue Pakete zunächst eventue
 privat an. Damit der unten gezeigte Abruf ohne Anmeldung funktioniert, das Paket
 nach dem ersten Release in den Paketeinstellungen auf „Public“ stellen.
 
-Zum lokalen Bauen und Starten im Verzeichnis mit `compose.yaml`:
+Zum Starten wird nur die Datei [compose.yaml](compose.yaml) benötigt, nicht das
+gesamte Repository. Die Datei in ein eigenes Verzeichnis herunterladen und dort
+ausführen:
 
 ```sh
-docker compose up --build -d
+docker compose up -d
 ```
 
 Danach `http://localhost:8181` im Browser öffnen. Zum Beenden:
@@ -48,11 +50,19 @@ mkdir -p wortwiese-sicherung
 docker compose cp wortwiese:/data/. wortwiese-sicherung/
 ```
 
-Zum Verwenden des veröffentlichten Images statt eines lokalen Builds:
+Zum Aktualisieren des veröffentlichten Images:
 
 ```sh
-WORTWIESE_IMAGE=ghcr.io/heiko-weber/wortwiese:latest docker compose pull
-WORTWIESE_IMAGE=ghcr.io/heiko-weber/wortwiese:latest docker compose up -d --no-build
+docker compose pull
+docker compose up -d
+```
+
+Alternativ kann mit dem vollständigen Quellcode ein lokales Image gebaut und
+gestartet werden:
+
+```sh
+docker build -t wortwiese:local .
+WORTWIESE_IMAGE=wortwiese:local docker compose up -d
 ```
 
 Alternativ lässt sich das Image direkt starten; der Docker-Datenordner wird
